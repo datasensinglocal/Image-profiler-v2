@@ -1,0 +1,3778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Footpath Profiler — Sensing Local</title>
+<style>
+:root {
+  --bg:#0c1220; --surface:#162032; --surface2:#1e2d42; --border:#253449;
+  --building:#39ff14; --kerb:#ff10f0; --vp:#38bdf8;
+  --text:#f0f4f8; --muted:#6b84a0; --faint:#253449;
+  --yellow:#fde047; --accent:#3b82f6; --accent2:#6366f1;
+  --danger:#ef4444; --success:#22c55e; --warn:#f59e0b;
+  --r:12px; --r-sm:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'SF Pro Display',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:#060d1a;color:var(--text);
+  overscroll-behavior:contain;min-height:100vh;
+}
+.page{
+  max-width:500px;margin:0 auto;min-height:100vh;
+  background:var(--bg);display:flex;flex-direction:column;
+  position:relative;
+}
+.page.hidden{display:none;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+/* ══════════════════ LOGIN PAGE ══════════════════ */
+.login-bg{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+}
+.login-bg::before{
+  content:'';position:absolute;top:-80px;left:-80px;
+  width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(59,130,246,0.12) 0%,transparent 70%);
+}
+.login-bg::after{
+  content:'';position:absolute;bottom:-60px;right:-40px;
+  width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(16,185,129,0.08) 0%,transparent 70%);
+}
+.login-wrap{
+  flex:1;display:flex;flex-direction:column;
+  padding:36px 24px 32px;gap:20px;position:relative;z-index:1;
+}
+.login-logo{padding:16px 0 12px;}
+.login-logo .eyebrow{
+  font-size:11px;font-weight:600;letter-spacing:2px;
+  color:var(--muted);text-transform:uppercase;margin-bottom:10px;
+}
+.login-logo h1{
+  font-size:28px;font-weight:800;letter-spacing:-0.5px;
+  line-height:1.2;
+}
+.login-logo h1 span{color:var(--accent);}
+.login-logo p{color:var(--muted);font-size:13px;margin-top:6px;}
+
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-label{
+  font-size:11px;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:0.8px;
+}
+.form-input,.form-select{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:13px 14px;color:var(--text);
+  font-size:15px;width:100%;outline:none;
+  transition:border-color 0.2s;-webkit-appearance:none;
+  font-family:inherit;
+}
+.form-input:focus,.form-select:focus{border-color:var(--accent);}
+.form-select option{background:var(--surface);}
+.form-hint{font-size:11px;color:var(--muted);margin-top:2px;}
+.form-row{display:flex;gap:10px;}
+.form-row .form-group{flex:1;}
+
+.btn-primary{
+  background:var(--accent);color:white;border:none;
+  border-radius:var(--r);padding:15px;font-size:16px;
+  font-weight:700;cursor:pointer;width:100%;
+  touch-action:manipulation;font-family:inherit;
+  transition:opacity 0.15s,transform 0.1s;
+  letter-spacing:0.2px;
+}
+.btn-primary:active{opacity:0.85;transform:scale(0.99);}
+
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ══════════════════ MAIN PAGE ══════════════════ */
+.main-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;border-bottom:1px solid var(--border);
+  flex-shrink:0;background:var(--bg);position:sticky;top:0;z-index:10;
+}
+.hdr-left{display:flex;flex-direction:column;}
+.hdr-brand{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+.hdr-user{font-size:14px;font-weight:700;color:var(--text);}
+.hdr-actions{display:flex;gap:8px;}
+.icon-btn-sm{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:8px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  touch-action:manipulation;transition:background 0.15s;
+  color:var(--muted);
+}
+.icon-btn-sm:active{background:var(--surface2);}
+.icon-btn-sm.active{background:rgba(59,130,246,0.15);border-color:var(--accent);color:var(--accent);}
+
+/* ── IMAGE AREA ── */
+.vwrap{
+  position:relative;width:98%;margin:12px auto;
+  background:#000;border-radius:var(--r);overflow:hidden;
+  border:1px solid var(--border);flex-shrink:0;touch-action:pan-y;
+}
+#svg{display:block;touch-action:pan-y;width:100%;height:auto;}
+.empty{
+  min-height:280px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  color:var(--muted);gap:18px;
+}
+.upload-btns{display:flex;gap:10px;}
+.upload-btn{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px 18px;font-size:14px;
+  color:var(--text);cursor:pointer;display:flex;
+  align-items:center;gap:7px;touch-action:manipulation;
+  font-weight:600;font-family:inherit;transition:background 0.15s;
+}
+.upload-btn:active{background:var(--surface2);}
+.img-actions{
+  position:absolute;top:10px;left:10px;
+  display:flex;gap:6px;pointer-events:auto;
+}
+.pill-btn{
+  background:rgba(12,18,32,0.88);backdrop-filter:blur(8px);
+  border:1px solid var(--border);border-radius:20px;
+  padding:6px 12px;font-size:12px;color:var(--muted);
+  cursor:pointer;touch-action:manipulation;
+  display:flex;align-items:center;gap:5px;
+  font-family:inherit;transition:color 0.15s;
+}
+.pill-btn:active{color:var(--text);}
+.ovr{
+  position:absolute;bottom:10px;right:10px;
+  display:flex;align-items:center;gap:8px;pointer-events:none;
+}
+.icon-btn{
+  background:rgba(30,45,66,0.9);backdrop-filter:blur(6px);
+  border-radius:var(--r-sm);padding:8px;pointer-events:auto;
+  cursor:pointer;display:flex;border:1px solid rgba(255,255,255,0.1);
+  touch-action:manipulation;
+}
+.side-tag{
+  background:white;color:#0c1220;border-radius:var(--r-sm);
+  padding:5px 12px;font-weight:800;font-size:15px;
+}
+.hint{text-align:center;font-size:11px;color:var(--muted);padding:4px 0 2px;}
+
+/* ── MEASUREMENT ── */
+.ftr{padding:10px 18px 0;display:flex;flex-direction:column;gap:8px;}
+.ftr-r1{display:flex;align-items:center;justify-content:space-between;}
+.flbl{color:var(--muted);font-size:13px;font-weight:500;}
+.vpill{
+  background:var(--surface);border-radius:24px;
+  padding:6px 20px;border:1px solid var(--border);
+}
+.vval{font-size:26px;font-weight:800;color:white;font-family:monospace;}
+.ftr-r2{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.ngrp{display:flex;gap:8px;}
+.nbtn{
+  background:var(--surface);border:1px solid var(--border);
+  width:40px;height:40px;border-radius:var(--r-sm);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;touch-action:manipulation;
+}
+.nbtn:active{opacity:0.7;}
+
+/* ── MATERIALS ── */
+.mat-sec{padding:14px 18px 0;}
+.sec-lbl{
+  font-size:10px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;
+}
+.mat-grid{display:flex;gap:10px;}
+.mat-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  gap:6px;cursor:pointer;touch-action:manipulation;
+}
+.mat-thumb{
+  width:56px;height:56px;border-radius:10px;
+  border:2px solid var(--border);overflow:hidden;
+  transition:border-color 0.15s,box-shadow 0.15s;
+}
+.mat-item.sel .mat-thumb{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(59,130,246,0.25);
+}
+.mat-name{font-size:11px;color:var(--muted);font-weight:600;text-align:center;}
+.mat-item.sel .mat-name{color:var(--accent);}
+
+/* ── SUBMIT ── */
+.submit-sec{padding:14px 18px 16px;}
+.btn-submit{
+  background:var(--text);color:#0c1220;border:none;
+  border-radius:var(--r);padding:14px;font-size:15px;
+  font-weight:800;cursor:pointer;touch-action:manipulation;
+  width:100%;font-family:inherit;letter-spacing:0.3px;
+  transition:opacity 0.15s,transform 0.1s;
+}
+.btn-submit:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-submit:active:not(:disabled){opacity:0.85;transform:scale(0.99);}
+.status-msg{
+  font-size:12px;color:var(--muted);text-align:center;
+  margin-top:6px;min-height:16px;transition:color 0.2s;
+}
+.status-msg.ok{color:var(--success);}
+.status-msg.err{color:var(--danger);}
+
+/* ── RECORDS ── */
+.recsec{padding:0 18px 24px;display:none;}
+.rechead{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:8px;
+}
+.recttl{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;}
+.expbtn{
+  font-size:11px;padding:4px 10px;border:1px solid var(--border);
+  border-radius:6px;background:transparent;color:var(--muted);
+  cursor:pointer;touch-action:manipulation;font-family:inherit;
+}
+.expbtn:hover{background:var(--surface);}
+table{width:100%;border-collapse:collapse;font-size:11px;font-family:monospace;}
+th{color:#475569;font-size:9px;padding:4px 5px;text-align:left;border-bottom:1px solid var(--border);}
+td{padding:5px 5px;border-bottom:1px solid var(--faint);color:var(--muted);}
+td.hi{color:white;font-weight:700;}
+
+/* ══════════════════ MODALS ══════════════════ */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);
+  display:flex;align-items:flex-end;justify-content:center;
+  z-index:100;padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.modal-sheet{
+  background:var(--bg);border-radius:20px 20px 0 0;
+  width:100%;max-width:500px;padding:24px 24px 32px;
+  border-top:1px solid var(--border);max-height:90vh;overflow-y:auto;
+}
+.modal-handle{
+  width:36px;height:4px;background:var(--border);
+  border-radius:2px;margin:0 auto 20px;
+}
+.modal-title{font-size:20px;font-weight:800;margin-bottom:4px;letter-spacing:-0.3px;}
+.modal-sub{font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5;}
+.modal-actions{display:flex;gap:10px;margin-top:16px;}
+.btn-secondary{
+  flex:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:13px;font-size:14px;
+  color:var(--text);cursor:pointer;font-weight:600;
+  touch-action:manipulation;font-family:inherit;
+  transition:background 0.15s;
+}
+.btn-secondary:active{background:var(--surface2);}
+.btn-danger{
+  color:var(--danger)!important;border-color:rgba(239,68,68,0.3)!important;
+}
+
+.info-card{
+  background:var(--surface);border-radius:var(--r);
+  padding:14px;font-size:12px;color:var(--muted);
+  margin-bottom:16px;border:1px solid var(--border);
+  line-height:1.8;
+}
+.info-card strong{color:var(--text);}
+
+/* ── CALIBRATION ── */
+.cal-steps{
+  display:flex;flex-direction:column;gap:10px;margin-bottom:18px;
+}
+.cal-step{
+  display:flex;gap:10px;align-items:flex-start;
+  font-size:13px;color:var(--muted);line-height:1.5;
+}
+.step-num{
+  min-width:22px;height:22px;border-radius:50%;
+  background:var(--accent);color:white;
+  font-size:11px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:1px;
+}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:24px;padding:10px 20px;font-size:13px;
+  font-weight:600;z-index:200;opacity:0;
+  transition:opacity 0.25s,transform 0.25s;
+  white-space:nowrap;pointer-events:none;
+  transform:translateX(-50%) translateY(8px);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.success{border-color:rgba(34,197,94,0.4);color:var(--success);}
+.toast.error{border-color:rgba(239,68,68,0.4);color:var(--danger);}
+.toast.info{border-color:rgba(59,130,246,0.4);color:var(--accent);}
+
+/* ── SETUP BANNER ── */
+.setup-banner{
+  margin:0 18px 14px;padding:12px 14px;
+  background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.25);
+  border-radius:var(--r);font-size:12px;color:var(--muted);line-height:1.5;
+}
+.setup-banner a{color:var(--accent2);text-decoration:none;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ PAGE 1: LOGIN ═══════════════════ -->
+<div id="pg-login" class="page">
+  <div class="login-bg"></div>
+  <div class="login-wrap">
+    <div class="login-logo">
+      <div class="eyebrow">Sensing Local · Bengaluru</div>
+      <h1>Footpath<br><span>Profiler</span></h1>
+      <p>Field measurement tool for walkability audits</p>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" id="l-email" type="email" placeholder="you@sensinglocal.org" autocomplete="email" onblur="checkReturningSurveyor()">
+      <span class="form-hint">Used to match your calibration to your rows in the Measurements sheet</span>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Phone Number</label>
+      <input class="form-input" id="l-phone" type="tel" placeholder="9876543210">
+    </div>
+
+    <div id="login-welcome-note" style="display:none;font-size:13px;color:var(--success);margin:-8px 0 -6px;"></div>
+
+    <div class="form-group" id="l-name-group">
+      <label class="form-label">Your Name</label>
+      <input class="form-input" id="l-name" type="text" placeholder="e.g. Ravi Kumar" autocomplete="name">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Your Height (cm)</label>
+      <input class="form-input" id="l-height" type="number" placeholder="e.g. 170">
+      <span class="form-hint">Camera height is estimated as your height minus 15cm — recomputed fresh each login, not something you'll need to touch again in Calibrate</span>
+    </div>
+
+    <div class="form-group" style="position:relative;">
+      <label class="form-label">Phone Model</label>
+      <input class="form-input" id="l-model" type="text" autocomplete="off"
+             placeholder="Start typing… e.g. Redmi Note 13"
+             oninput="onModelInput()" onfocus="onModelInput()"
+             onblur="setTimeout(hideModelSuggestions,150)">
+      <div id="l-model-suggestions" style="display:none;position:absolute;left:0;right:0;top:100%;
+           margin-top:4px;background:var(--surface);border:1px solid var(--border);
+           border-radius:8px;max-height:220px;overflow-y:auto;z-index:20;
+           box-shadow:0 8px 24px rgba(0,0,0,0.35);"></div>
+    </div>
+
+    <button class="btn-primary" onclick="doLogin()">Start Surveying →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ PAGE 2: MAIN ═══════════════════ -->
+<div id="pg-main" class="page hidden">
+
+  <div class="main-hdr">
+    <div class="hdr-left">
+      <div class="hdr-brand">Sensing Local</div>
+      <div class="hdr-user" id="hdr-user-name">—</div>
+    </div>
+    <div class="hdr-actions">
+      <div class="icon-btn-sm" onclick="openSettingsModal()" title="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </div>
+      <div class="icon-btn-sm" id="btn-cal-hdr" onclick="openCalModal()" title="Calibrate">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+        </svg>
+      </div>
+      <div class="icon-btn-sm" id="btn-process-hdr" onclick="openProcessModal()" title="Process Measurements">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 2v6.34L4.2 19.5A1 1 0 0 0 5.13 21h13.74a1 1 0 0 0 .93-1.5L15 8.34V2M8.5 2h7M8 15h8"/>
+        </svg>
+      </div>
+      <div class="icon-btn-sm" onclick="doLogout()" title="Logout">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div id="queue-badge" onclick="flushQueue()" title="Tap to retry sync now" style="display:none;align-items:center;gap:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:var(--warn);font-size:12px;font-weight:700;padding:8px 14px;border-radius:10px;margin:0 16px 10px;cursor:pointer;">
+    ⏳ 0 pending sync
+  </div>
+
+  <div id="setup-banner" class="setup-banner" style="display:none;">
+    ⚙️ <strong>Apps Script not configured.</strong> Images and data will save locally only.
+    <a href="#" onclick="openCalModal();return false;">Configure →</a>
+  </div>
+
+  <!-- Image canvas -->
+  <div class="vwrap" id="vwrap">
+    <svg id="svg" style="display:none;" xmlns="http://www.w3.org/2000/svg">
+      <g id="zoom-group">
+        <g id="content-root">
+          <image id="simg"/>
+          <g id="g-grid"></g>
+          <path id="g-frame" fill="none" stroke="var(--yellow)" stroke-width="5"
+                stroke-linecap="round" stroke-linejoin="round"/>
+          <g id="g-spokes"></g>
+          <g id="g-ui"></g>
+          <g id="g-vp-marker"></g>
+        </g>
+      </g>
+    </svg>
+    <!-- Magnifying loupe: shown while a finger is down on the horizon point,
+         either edge line, or a spoke — fingers are wide relative to these
+         thin lines, so this gives a zoomed, finger-offset preview to aim
+         precisely before lifting. Fixed positioning + a clone of the
+         untransformed content-root means it reflects exact content-space
+         coordinates regardless of current pan/zoom. In Generate mode the
+         main view only shows the coarse 500mm spokes (decluttered); the
+         magnifier additionally draws the full 100mm-resolution spokes
+         directly (mag-fine-spokes), so precision detail only appears where
+         it's actually needed. -->
+    <div id="magnifier" style="display:none;position:fixed;width:190px;height:190px;border-radius:50%;border:3px solid white;box-shadow:0 6px 20px rgba(0,0,0,0.55);overflow:hidden;pointer-events:none;z-index:50;background:#000;">
+      <svg width="190" height="190" viewBox="0 0 190 190">
+        <g id="mag-use-wrap"><use href="#content-root"/></g>
+        <g id="mag-fine-spokes"></g>
+        <line x1="95" y1="0" x2="95" y2="190" stroke="rgba(255,70,70,0.75)" stroke-width="1"/>
+        <line x1="0" y1="95" x2="190" y2="95" stroke="rgba(255,70,70,0.75)" stroke-width="1"/>
+        <circle cx="95" cy="95" r="6" fill="none" stroke="rgba(255,70,70,0.9)" stroke-width="1.5"/>
+      </svg>
+    </div>
+    <div class="empty" id="empty">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3">
+        <rect x="3" y="3" width="18" height="18" rx="3"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/>
+        <path d="M21 15l-5-5L5 21"/>
+      </svg>
+      <div class="upload-btns">
+        <label class="upload-btn" for="fin-gal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="M21 15l-5-5L5 21"/>
+          </svg>
+          Gallery
+        </label>
+        <div class="upload-btn" onclick="openCameraWarning()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          Camera
+        </div>
+      </div>
+    </div>
+    <!-- Image loaded overlay controls -->
+    <div class="img-actions" id="img-actions" style="display:none;">
+      <div class="pill-btn" onclick="openReplaceMenu()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        Replace
+      </div>
+    </div>
+    <!-- Zoom controls -->
+    <div style="position:absolute;bottom:10px;left:10px;pointer-events:auto;display:flex;flex-direction:column;gap:6px;align-items:flex-start;">
+      <div style="display:flex;gap:6px;">
+        <div onclick="zoomBy(1.7)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;font-weight:700;color:white;touch-action:manipulation;">+</div>
+        <div onclick="zoomBy(1/1.7)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;font-weight:700;color:white;touch-action:manipulation;">−</div>
+      </div>
+      <div id="zoom-reset" style="display:none;">
+        <div onclick="resetZoom()" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:700;color:white;cursor:pointer;display:flex;align-items:center;gap:5px;touch-action:manipulation;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span id="zoom-label">1×</span>
+        </div>
+      </div>
+    </div>
+    <!-- Manual vs. spoke-picker edge input mode -->
+    <div id="edge-mode-toggle" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);pointer-events:auto;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:4px;gap:2px;z-index:5;">
+      <button id="mode-btn-manual" onclick="switchEdgeMode('manual')" style="border:none;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">✋ Manual edges</button>
+      <button id="mode-btn-generate" onclick="switchEdgeMode('generate')" style="border:none;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">🎯 Generate edges</button>
+    </div>
+    <div id="spoke-hint" style="display:none;position:absolute;top:52px;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-size:13px;font-weight:700;padding:8px 14px;background:rgba(12,18,32,0.85);border-radius:10px;white-space:nowrap;z-index:5;"></div>
+    <!-- Property line corner knob — faded until tapped to activate -->
+    <div id="prop-knob" style="display:none;position:absolute;top:10px;right:10px;pointer-events:auto;">
+      <div onclick="togglePropertyLine()" id="prop-knob-btn" style="
+        width:44px;height:44px;border-radius:50%;
+        background:rgba(168,85,247,0.18);
+        border:2px dashed rgba(168,85,247,0.45);
+        display:flex;align-items:center;justify-content:center;
+        cursor:pointer;touch-action:manipulation;
+        transition:background 0.2s,border 0.2s;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(168,85,247,0.7)" stroke-width="2.5">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </div>
+    </div>
+    <!-- Pan controls — alternative to pinch-zoom for moving around a zoomed-in photo -->
+    <div id="pan-controls" style="display:none;position:absolute;top:64px;right:10px;pointer-events:auto;">
+      <div style="display:grid;grid-template-columns:30px 30px 30px;grid-template-rows:30px 30px 30px;gap:2px;">
+        <div></div>
+        <div onclick="panBy(0,70)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 5l-7 7h14z"/></svg>
+        </div>
+        <div></div>
+        <div onclick="panBy(70,0)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M5 12l7-7v14z"/></svg>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;">
+          <div style="width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,0.3);"></div>
+        </div>
+        <div onclick="panBy(-70,0)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M19 12l-7-7v14z"/></svg>
+        </div>
+        <div></div>
+        <div onclick="panBy(0,-70)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 19l7-7H5z"/></svg>
+        </div>
+        <div></div>
+      </div>
+    </div>
+    <!-- Offset width display — shown only when property line is active -->
+    <div id="offset-badge" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);pointer-events:none;">
+      <div style="background:rgba(168,85,247,0.85);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700;color:white;white-space:nowrap;">
+        Offset: <span id="offset-val">—</span> mm
+      </div>
+    </div>
+
+    <div class="ovr" id="ovr" style="display:none;">
+      <div class="icon-btn" onclick="swap()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
+          <path d="M17 16v-2h-7v-2h7v-3l4 4-4 4zM7 11V9h7V7H7V4L3 8l4 4z"/>
+        </svg>
+      </div>
+      <div class="side-tag"><span id="side-lbl">R</span></div>
+    </div>
+  </div>
+  <p class="hint" id="hint" style="display:none;">👆 tap a knob to lock it · drag to move</p>
+
+  <!-- Measurement row -->
+  <div id="cal-status-box" style="margin:8px 18px 0;">
+    <div id="cal-status-uncalibrated" style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
+      <span style="font-size:13px;color:var(--muted);">Not calibrated for this phone</span>
+      <button onclick="openCalModal()" style="background:var(--accent);color:white;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;touch-action:manipulation;">Add Calibration</button>
+    </div>
+    <div id="cal-status-calibrated" style="display:none;align-items:center;justify-content:space-between;gap:10px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.3);border-radius:12px;padding:12px 14px;">
+      <span style="font-size:13px;color:var(--success);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">Calibrated ✓
+        <select id="cal-method-select" onchange="setCalMethodChoice(this.value)" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;font-family:inherit;">
+          <option value="method1">Method 1</option>
+          <option value="method2">Method 2</option>
+        </select>
+        <strong id="cal-status-scale">1.00×</strong>
+      </span>
+      <button onclick="openCalModal()" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;touch-action:manipulation;">Recalibrate</button>
+    </div>
+  </div>
+
+  <div class="ftr" id="ftr-el">
+    <div class="ftr-r1">
+      <span class="flbl">Footpath width (mm)</span>
+      <div class="vpill"><span class="vval" id="w-val">—</span></div>
+    </div>
+
+    <!-- Offset measurement row — only visible when property line is active -->
+    <div id="offset-input-row" style="display:none;align-items:center;justify-content:space-between;margin-top:2px;padding:10px 0 6px;border-top:1px solid rgba(168,85,247,0.25);">
+      <div style="display:flex;flex-direction:column;gap:3px;">
+        <span style="font-size:13px;font-weight:500;color:rgba(168,85,247,0.9);">Offset width (mm)</span>
+        <span style="font-size:10px;color:var(--muted);">tape measure for offset gap</span>
+      </div>
+      <input id="manual-offset-mm" type="number" placeholder="e.g. 600"
+        style="width:110px;background:var(--surface);border:1.5px solid rgba(168,85,247,0.4);
+        border-radius:10px;padding:8px 12px;color:var(--text);font-size:20px;
+        font-weight:800;font-family:monospace;text-align:right;outline:none;
+        -webkit-appearance:none;">
+    </div>
+  </div>
+
+  <!-- Materials -->
+  <div class="mat-sec" id="mat-sec-el">
+    <div class="sec-lbl">Footpath Material</div>
+    <div class="mat-grid">
+      <div class="mat-item" id="mat-paver" onclick="toggleMat('paver')">
+        <div class="mat-thumb">
+          <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
+            <rect width="56" height="56" fill="#8b96a8"/>
+            <rect x="1" y="1" width="25" height="25" fill="#c8cdd6" rx="1.5"/>
+            <rect x="30" y="1" width="25" height="25" fill="#c8cdd6" rx="1.5"/>
+            <rect x="1" y="30" width="25" height="25" fill="#c8cdd6" rx="1.5"/>
+            <rect x="30" y="30" width="25" height="25" fill="#c8cdd6" rx="1.5"/>
+            <rect x="1" y="1" width="25" height="25" fill="none" stroke="#a0a8b4" stroke-width="0.5" rx="1.5"/>
+            <rect x="30" y="1" width="25" height="25" fill="none" stroke="#a0a8b4" stroke-width="0.5" rx="1.5"/>
+            <rect x="1" y="30" width="25" height="25" fill="none" stroke="#a0a8b4" stroke-width="0.5" rx="1.5"/>
+            <rect x="30" y="30" width="25" height="25" fill="none" stroke="#a0a8b4" stroke-width="0.5" rx="1.5"/>
+          </svg>
+        </div>
+        <span class="mat-name">Paver Blocks</span>
+      </div>
+      <div class="mat-item" id="mat-cement" onclick="toggleMat('cement')">
+        <div class="mat-thumb">
+          <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
+            <rect width="56" height="56" fill="#b8bec8"/>
+            <line x1="0" y1="14" x2="56" y2="14" stroke="#9ea6b4" stroke-width="0.8"/>
+            <line x1="0" y1="28" x2="56" y2="28" stroke="#9ea6b4" stroke-width="0.8"/>
+            <line x1="0" y1="42" x2="56" y2="42" stroke="#9ea6b4" stroke-width="0.8"/>
+            <line x1="14" y1="0" x2="14" y2="56" stroke="#9ea6b4" stroke-width="0.8"/>
+            <line x1="28" y1="0" x2="28" y2="56" stroke="#9ea6b4" stroke-width="0.8"/>
+            <line x1="42" y1="0" x2="42" y2="56" stroke="#9ea6b4" stroke-width="0.8"/>
+            <rect x="8" y="3" width="12" height="8" rx="1" fill="#cdd2da" opacity="0.5"/>
+            <rect x="34" y="20" width="16" height="6" rx="1" fill="#cdd2da" opacity="0.4"/>
+          </svg>
+        </div>
+        <span class="mat-name">Cement</span>
+      </div>
+      <div class="mat-item" id="mat-mud" onclick="toggleMat('mud')">
+        <div class="mat-thumb">
+          <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
+            <rect width="56" height="56" fill="#8b6040"/>
+            <ellipse cx="14" cy="18" rx="10" ry="5" fill="#6b4828" opacity="0.6"/>
+            <ellipse cx="38" cy="38" rx="12" ry="6" fill="#6b4828" opacity="0.55"/>
+            <ellipse cx="30" cy="10" rx="7" ry="3.5" fill="#a07050" opacity="0.5"/>
+            <ellipse cx="8" cy="44" rx="6" ry="3" fill="#6b4828" opacity="0.45"/>
+            <ellipse cx="48" cy="20" rx="5" ry="2.5" fill="#a07050" opacity="0.4"/>
+          </svg>
+        </div>
+        <span class="mat-name">Mud / Earth</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Submit -->
+  <div class="submit-sec" id="submit-sec-el">
+    <button class="btn-submit" id="btn-submit" onclick="submitRecord()">SUBMIT</button>
+    <div class="status-msg" id="status-msg"></div>
+    <div id="img-download-sec" style="display:none;padding:6px 0 0;"></div>
+  </div>
+
+  <!-- ═══════════ CALIBRATION PANEL — replaces the photo below with itself; the photo above stays put ═══════════ -->
+  <div id="cal-panel" style="display:none;padding:4px 18px 20px;">
+
+    <div id="cal-step-choose">
+      <a href="#" onclick="backToMeasurement();return false;" style="display:inline-block;margin-bottom:14px;color:var(--accent2);font-size:13px;text-decoration:none;font-weight:600;">← Back to Measurement</a>
+      <div style="font-size:18px;font-weight:800;margin-bottom:4px;">Calibrate</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Adjust measurement scale for your phone and camera height.</div>
+
+      <div class="info-card" id="cal-info-card">
+        <strong>Phone:</strong> <span id="cal-phone-lbl">—</span><br>
+        <strong>Current scale:</strong> <span id="cal-scale-lbl">1.000×</span><br>
+        <strong>Camera height:</strong> <span id="cal-eyeh-lbl">1200 mm</span>
+      </div>
+
+      <div class="divider" style="margin-bottom:14px;">Calibrate footpath scale</div>
+      <div class="form-hint" style="margin-bottom:10px;display:block;">Choose how to set the scale for this phone:</div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+        <button class="btn-secondary" style="width:100%;text-align:left;padding:14px;" onclick="chooseCalMethod(1)">
+          <strong style="display:block;font-size:13px;color:var(--text);margin-bottom:2px;">1 · I know the exact footpath width</strong>
+          <span style="font-size:11px;color:var(--muted);">Type in a measurement you've taken with a tape</span>
+        </button>
+        <button class="btn-secondary" style="width:100%;text-align:left;padding:14px;" onclick="chooseCalMethod(2)">
+          <strong style="display:block;font-size:13px;color:var(--text);margin-bottom:2px;">2 · Place an A4 sheet on the footpath</strong>
+          <span style="font-size:11px;color:var(--muted);">No measuring — just tap the sheet's edges in the photo</span>
+        </button>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button class="btn-secondary btn-danger" style="flex:1;" onclick="resetCal()">Reset to Default</button>
+        <button class="btn-secondary" style="flex:1;" onclick="openGuideModal()">📋 Field Guide</button>
+      </div>
+    </div>
+
+    <div id="cal-step-method1" style="display:none;">
+      <a href="#" onclick="chooseCalMethod(0);return false;" style="display:inline-block;margin-bottom:10px;color:var(--accent2);font-size:13px;text-decoration:none;font-weight:600;">← Back</a>
+      <div style="font-size:18px;font-weight:800;margin-bottom:14px;">Known Footpath Measurement</div>
+      <div class="cal-steps">
+        <div class="cal-step"><div class="step-num">1</div>Position the Building edge and Kerb edge lines exactly on the width you measured</div>
+        <div class="cal-step"><div class="step-num">2</div>Enter that width below and tap Apply Calibration</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Known Reference Width (mm)</label>
+        <input class="form-input" id="cal-ref-input" type="number" placeholder="e.g. 600">
+        <span class="form-hint">If you've also done Method 2, this gets averaged with it for a more robust scale</span>
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="doCalibrate()">Apply Calibration</button>
+    </div>
+
+    <div id="cal-step-method2" style="display:none;">
+      <a href="#" onclick="chooseCalMethod(0);return false;" style="display:inline-block;margin-bottom:10px;color:var(--accent2);font-size:13px;text-decoration:none;font-weight:600;">← Back</a>
+      <div style="font-size:18px;font-weight:800;margin-bottom:4px;">Calibrate with A4 Paper</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Quick setup — no tape measure needed.</div>
+
+      <div style="background:var(--surface);border-radius:var(--r);padding:14px;border:1px solid var(--border);margin-bottom:16px;">
+        <svg viewBox="0 0 300 200" width="100%" style="max-width:260px;display:block;margin:0 auto;">
+          <polygon points="20,190 280,190 175,68 125,68" fill="#101a2c" stroke="#253449" stroke-width="1"/>
+          <line x1="20" y1="190" x2="125" y2="68" stroke="#39ff14" stroke-width="3" stroke-linecap="round"/>
+          <line x1="280" y1="190" x2="175" y2="68" stroke="#ff10f0" stroke-width="3" stroke-linecap="round"/>
+          <rect x="93" y="116" width="114" height="26" rx="2" fill="#f8fafc" stroke="#e879f9" stroke-width="2.5"/>
+          <text x="150" y="134" font-size="12" font-weight="800" fill="#0c1220" text-anchor="middle">A4</text>
+          <rect x="131" y="150" width="38" height="62" rx="7" fill="#162032" stroke="#f0f4f8" stroke-width="2"/>
+          <rect x="139" y="157" width="22" height="43" rx="2" fill="#060d1a"/>
+          <circle cx="150" cy="204" r="2.5" fill="#6b84a0"/>
+          <line x1="150" y1="150" x2="150" y2="118" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+        </svg>
+      </div>
+
+      <div class="cal-steps">
+        <div class="cal-step"><div class="step-num">1</div>Turn your phone to <strong style="color:var(--text);">portrait</strong> orientation — the app's perspective math assumes a portrait photo.</div>
+        <div class="cal-step"><div class="step-num">2</div>Tape <strong style="color:var(--text);">4 A4 sheets</strong> together long-edge to long-edge — flush, no gaps — into one 297 × 840mm strip.</div>
+        <div class="cal-step">
+          <div class="step-num">3</div>
+          <div>
+            Lay the strip flat on the footpath, <strong style="color:var(--text);">pointing away from you</strong> (in the walking direction), in the lower-middle of the frame. You'll tap its 4 outer corners.
+            <div style="background:var(--surface);border-radius:var(--r);padding:12px;border:1px solid var(--border);margin-top:10px;">
+              <svg viewBox="0 0 220 300" width="100%" style="max-width:180px;display:block;margin:0 auto;">
+                <text x="110" y="14" font-size="10" font-weight="700" fill="var(--muted)" text-anchor="middle">↑ toward horizon</text>
+
+                <!-- 4 sheets front-to-back, drawn to true 297:840 proportion -->
+                <rect x="71" y="40"  width="78" height="55" fill="#101a2c" stroke="#f0f4f8" stroke-width="1.5"/>
+                <rect x="71" y="95"  width="78" height="55" fill="#0c1220" stroke="#f0f4f8" stroke-width="1.5"/>
+                <rect x="71" y="150" width="78" height="55" fill="#101a2c" stroke="#f0f4f8" stroke-width="1.5"/>
+                <rect x="71" y="205" width="78" height="55" fill="#0c1220" stroke="#f0f4f8" stroke-width="1.5"/>
+
+                <!-- tape seams: each sheet's long edge taped to the next -->
+                <line x1="71" y1="95"  x2="149" y2="95"  stroke="#e879f9" stroke-width="3" stroke-dasharray="5,3"/>
+                <line x1="71" y1="150" x2="149" y2="150" stroke="#e879f9" stroke-width="3" stroke-dasharray="5,3"/>
+                <line x1="71" y1="205" x2="149" y2="205" stroke="#e879f9" stroke-width="3" stroke-dasharray="5,3"/>
+                <text x="154" y="99"  font-size="9" font-weight="700" fill="#e879f9">tape</text>
+                <text x="154" y="154" font-size="9" font-weight="700" fill="#e879f9">tape</text>
+                <text x="154" y="209" font-size="9" font-weight="700" fill="#e879f9">tape</text>
+
+                <!-- outer corners you actually tap -->
+                <circle cx="71"  cy="40"  r="3.5" fill="#f59e0b"/>
+                <circle cx="149" cy="40"  r="3.5" fill="#f59e0b"/>
+                <circle cx="149" cy="260" r="3.5" fill="#f59e0b"/>
+                <circle cx="71"  cy="260" r="3.5" fill="#f59e0b"/>
+                <text x="61"  y="34"  font-size="9" font-weight="800" fill="#f59e0b" text-anchor="end">TL</text>
+                <text x="159" y="34"  font-size="9" font-weight="800" fill="#f59e0b" text-anchor="start">TR</text>
+                <text x="159" y="272" font-size="9" font-weight="800" fill="#f59e0b" text-anchor="start">BR</text>
+                <text x="61"  y="272" font-size="9" font-weight="800" fill="#f59e0b" text-anchor="end">BL</text>
+
+                <text x="110" y="290" font-size="10" font-weight="700" fill="var(--muted)" text-anchor="middle">↓ toward you (camera)</text>
+
+                <!-- dimensions -->
+                <text x="110" y="26" font-size="9" fill="var(--muted)" text-anchor="middle">297mm</text>
+                <text x="52" y="150" font-size="9" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 52 150)">4 × 210mm = 840mm</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="cal-step"><div class="step-num">4</div>Take the photo with all 4 corners of the strip clearly visible, then tap "Start Marking" and tap the corners in order: top-left, top-right, bottom-right, bottom-left.</div>
+      </div>
+
+      <button class="btn-primary" style="width:100%;" onclick="startA4Mode()">Start Marking →</button>
+    </div>
+
+    <div id="cal-step-a4tap" style="display:none;">
+      <div style="font-size:18px;font-weight:800;margin-bottom:10px;">Mark the A4 strip</div>
+      <div id="a4-panel-text" style="font-size:14px;color:var(--text);margin-bottom:10px;line-height:1.5;">Tap the top-left corner of the A4 strip in the photo above.</div>
+      <div id="a4-panel-progress" style="display:flex;gap:6px;margin-bottom:14px;">
+        <span class="a4-dot" data-i="0" style="width:8px;height:8px;border-radius:50%;background:var(--border);"></span>
+        <span class="a4-dot" data-i="1" style="width:8px;height:8px;border-radius:50%;background:var(--border);"></span>
+        <span class="a4-dot" data-i="2" style="width:8px;height:8px;border-radius:50%;background:var(--border);"></span>
+        <span class="a4-dot" data-i="3" style="width:8px;height:8px;border-radius:50%;background:var(--border);"></span>
+      </div>
+      <div id="a4-confirm-row" style="display:none;gap:10px;">
+        <button class="btn-secondary" style="flex:1;" onclick="redoA4Taps()">↺ Redo taps</button>
+        <button class="btn-primary" style="flex:1;" onclick="finishA4Tapping()">Confirm corners ✓</button>
+      </div>
+      <button id="a4-cancel-btn" class="btn-secondary" style="width:100%;" onclick="cancelA4Mode()">Cancel</button>
+    </div>
+
+    <div id="cal-step-result" style="display:none;text-align:center;padding:24px 0 8px;">
+      <div style="font-size:40px;margin-bottom:10px;">✅</div>
+      <div style="font-size:18px;font-weight:800;color:var(--success);margin-bottom:6px;">Calibrated ✓</div>
+      <div style="font-size:14px;color:var(--muted);margin-bottom:8px;">Scale factor: <strong id="cal-result-scale" style="color:var(--text);">1.000×</strong></div>
+      <div id="cal-result-detail" style="display:none;font-size:12px;color:var(--muted);margin-bottom:22px;line-height:1.5;"></div>
+      <button class="btn-primary" style="width:100%;" onclick="backToMeasurement()">Test Measurement →</button>
+    </div>
+
+  </div>
+
+  <!-- Records table -->
+  <div class="recsec" id="recsec">
+    <div class="rechead">
+      <span class="recttl">Saved measurements</span>
+      <button class="expbtn" onclick="exportCSV()">Export CSV</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Side</th><th>mm</th><th>Material</th><th>Grade</th><th>Time</th></tr>
+      </thead>
+      <tbody id="rec-body"></tbody>
+    </table>
+  </div>
+</div>
+<!-- ═══════════ PROCESS MEASUREMENTS MODAL ═══════════ -->
+<div class="modal-overlay" id="process-modal" style="display:none;" onclick="closeModal('process-modal',event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()" style="max-height:88vh;overflow-y:auto;">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Process Measurements</div>
+    <div class="modal-sub">Reads the 'Measurements' sheet, detects the neon-pink road-edge and neon-green building-edge lines in each annotated image, and fills <strong style="color:var(--text);">footpath_width_by_method1</strong> and <strong style="color:var(--text);">footpath_width_by_method2</strong> using that surveyor's saved calibrations.</div>
+
+    <div class="info-card">
+      Needs: signed in with Google (⚙ Settings — for reading images from Drive), and each surveyor must have calibrated at least once in this app so their scale is on file.
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('process-modal')">Close</button>
+      <button class="btn-primary" style="flex:1;" onclick="runMeasurementsProcessing()">Run</button>
+    </div>
+
+    <div id="process-log" style="margin-top:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;max-height:260px;overflow-y:auto;font-family:monospace;font-size:11px;line-height:1.6;"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ REPLACE MENU MODAL ═══════════════════ -->
+<div class="modal-overlay" id="replace-modal" style="display:none;" onclick="closeReplaceModal(event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()" style="padding-bottom:28px;">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="margin-bottom:16px;">Replace Photo</div>
+    <div class="modal-actions">
+      <label class="btn-secondary" for="fin-gal" style="text-align:center;cursor:pointer;" onclick="closeReplaceModal()">
+        📷 Choose from Gallery
+      </label>
+      <div class="btn-secondary" style="text-align:center;cursor:pointer;" onclick="closeReplaceModal();openCameraWarning();">
+        📸 Take New Photo
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:8px;">
+      <button class="btn-secondary" onclick="closeReplaceModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CAMERA ZOOM WARNING MODAL ═══════════ -->
+<div class="modal-overlay" id="camera-warning-modal" style="display:none;" onclick="closeModal('camera-warning-modal',event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚠️ Don't use zoom</div>
+    <div class="modal-sub">Zooming in with the camera changes the focal length the perspective math assumes — it will throw off the width calculation. Stand physically closer instead of zooming in.</div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('camera-warning-modal')">Cancel</button>
+      <button class="btn-primary" style="flex:1;" onclick="proceedToCamera()">Got it — Open Camera</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ SETTINGS MODAL ═══════════ -->
+<div class="modal-overlay" id="settings-modal" style="display:none;" onclick="closeModal('settings-modal',event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Settings</div>
+
+    <div style="margin-bottom:14px;">
+      <div class="sec-lbl" style="margin-bottom:8px;">Google OAuth Client ID <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;">(for image upload)</span></div>
+      <input class="form-input" id="client-id-input" type="text"
+             placeholder="xxxxxx.apps.googleusercontent.com"
+             style="font-size:12px;">
+      <span class="form-hint">From Google Cloud Console → Credentials → OAuth 2.0 Client ID.</span>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <div class="sec-lbl" style="margin-bottom:8px;">Google Apps Script URL <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;">(sheet data)</span></div>
+      <input class="form-input" id="script-url-input" type="url"
+             placeholder="https://script.google.com/macros/s/…/exec"
+             style="font-size:12px;">
+      <span class="form-hint">Logs measurement rows to your Google Sheet.</span>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <div class="sec-lbl" style="margin-bottom:8px;">Image Server URL <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;">(Drive photos)</span></div>
+      <input class="form-input" id="image-server-input" type="url"
+             placeholder="https://your-app.onrender.com"
+             style="font-size:12px;">
+      <span class="form-hint">Render proxy server that uploads images to Drive. See SETUP.md.</span>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <div class="sec-lbl" style="margin-bottom:8px;">Google Account <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;">(for image upload)</span></div>
+      <div id="google-auth-status" style="font-size:12px;color:var(--muted);margin-bottom:8px;">Not signed in — sign in with Google in Settings</div>
+      <button onclick="signInWithGoogle()" id="google-signin-btn" style="
+        background:#4285f4;color:white;border:none;border-radius:8px;
+        padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;
+        font-family:inherit;display:flex;align-items:center;gap:8px;width:100%;
+        justify-content:center;touch-action:manipulation;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Sign in with Google
+      </button>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <div class="sec-lbl" style="margin-bottom:8px;">Admin Email <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;">(Process Measurements access)</span></div>
+      <input class="form-input" id="admin-email-input" type="email"
+             placeholder="you@sensinglocal.org"
+             style="font-size:12px;">
+      <span class="form-hint">Only this email sees the Process Measurements button. Leave blank to allow anyone signed in — not recommended. This is a UI-level restriction only, not real backend security.</span>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:18px;">
+      <button class="btn-secondary" onclick="testConnection()" style="flex:1;">Test</button>
+      <button class="btn-primary" style="flex:1;" onclick="saveScriptUrl()">Save Both</button>
+    </div>
+
+    <div id="conn-status" style="font-size:12px;color:var(--muted);text-align:center;min-height:16px;margin-bottom:18px;"></div>
+
+    <div style="background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:14px;">
+      <div class="sec-lbl" style="margin-bottom:10px;">Setup Steps</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.9;">
+        1. Open the <a href="https://docs.google.com/spreadsheets/d/1j3QSZFLKX4ADH0I80fic6P9p2fy8zs1nTd3Ip7iXHeg" target="_blank" style="color:var(--accent);">Google Sheet</a><br>
+        2. Extensions → Apps Script<br>
+        3. Paste the <strong style="color:var(--text);">apps_script.gs</strong> code and delete any existing code<br>
+        4. Deploy → New Deployment → Web App<br>
+        &nbsp;&nbsp;&nbsp;Execute as: <strong style="color:var(--text);">Me</strong> · Access: <strong style="color:var(--text);">Anyone</strong><br>
+        5. Copy the URL → paste above → Save
+      </div>
+    </div>
+
+    <div class="modal-actions" style="margin-top:16px;">
+      <button class="btn-secondary" onclick="closeModal('settings-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CALIBRATION GUIDE MODAL ═══════════ -->
+<div class="modal-overlay" id="cal-guide-modal" style="display:none;" onclick="closeModal('cal-guide-modal',event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()" style="max-height:85vh;overflow-y:auto;">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Field Calibration Guide</div>
+    <div class="modal-sub">Validate and tune measurement accuracy against a tape measure.</div>
+
+    <div style="display:flex;flex-direction:column;gap:12px;">
+
+      <div style="background:var(--surface);border-radius:var(--r);padding:14px;border:1px solid var(--border);">
+        <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Step 1 — Find a reference</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.6;">Pick something with a <strong style="color:var(--text);">known real-world width</strong> at the base of your photo frame — a standard floor tile (300 mm or 600 mm), a road marking, or a kerb section you've measured with tape. Or skip the tape measure entirely: lay a sheet of <strong style="color:var(--text);">A4 paper</strong> flat on the ground and use "Method 2" in the calibration screen to tap its edges directly.</div>
+      </div>
+
+      <div style="background:var(--surface);border-radius:var(--r);padding:14px;border:1px solid var(--border);">
+        <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Step 2 — Set the lines</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.6;">Position the <strong style="color:var(--building);">Building edge</strong> and <strong style="color:var(--kerb);">Kerb edge</strong> lines so they align exactly with the edges of your reference object at the bottom of the frame. Lock both.</div>
+      </div>
+
+      <div style="background:var(--surface);border-radius:var(--r);padding:14px;border:1px solid var(--border);">
+        <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Step 3 — Calibrate</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.6;">Tap the <strong style="color:var(--text);">Scale badge</strong> → enter the actual width of your reference → tap <strong style="color:var(--text);">Apply Calibration</strong>. The scale factor updates and is saved for your phone model.</div>
+      </div>
+
+      <div style="background:var(--surface);border-radius:var(--r);padding:14px;border:1px solid var(--border);">
+        <div style="font-size:11px;font-weight:700;color:var(--success);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Expected accuracy</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.6;">After one calibration, expect <strong style="color:var(--text);">±5–15%</strong> accuracy on level footpaths in good light. Accuracy improves when the footpath fills the lower half of the frame and lines are locked at the bottom edge.</div>
+      </div>
+
+      <div style="background:rgba(245,158,11,0.08);border-radius:var(--r);padding:14px;border:1px solid rgba(245,158,11,0.25);">
+        <div style="font-size:11px;font-weight:700;color:var(--warn);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Tips for best results</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.7;">
+          • Hold phone at consistent height (elbow height, ~1.2 m)<br>
+          • Point camera straight ahead, not angled down<br>
+          • Both edges of the footpath should be visible<br>
+          • Lock the focal point once set for a survey session<br>
+          • Zoom in to align lines precisely at the bottom of frame<br>
+          • For Method 2 (A4 paper): stack 3-4 sheets front-to-back instead of one — a longer edge is far less sensitive to exactly where you tap the corners
+        </div>
+      </div>
+
+    </div>
+
+    <div class="modal-actions" style="margin-top:16px;">
+      <button class="btn-secondary" onclick="closeModal('cal-guide-modal')">Got it</button>
+      <button class="btn-primary" style="flex:1;" onclick="closeModal('cal-guide-modal');openCalModal();">Calibrate Now →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Hidden file inputs -->
+<input type="file" id="fin-gal" accept="image/*" style="display:none;" onchange="loadFile(event)">
+<input type="file" id="fin-cam" accept="image/*" capture="environment" style="display:none;" onchange="loadFile(event)">
+
+<script>
+// ─── CONFIG ────────────────────────────────────────────────────────────────────
+// After deploying your Apps Script, paste the web app URL here:
+var DRIVE_FOLDER_ID  = '16CK31vmrc9hfFHHAsGAD3Xggekq7FQDX';
+var GOOGLE_CLIENT_ID = localStorage.getItem('fp_google_client_id') || '189348645385-2a3viu6u2fpsgnrrdm89u8uov7n4sroh.apps.googleusercontent.com';
+var gAccessToken     = null; // set after OAuth login
+var SHEET_ID        = '1j3QSZFLKX4ADH0I80fic6P9p2fy8zs1nTd3Ip7iXHeg';
+// Loaded from localStorage so user can configure in-app
+var APPS_SCRIPT_URL    = localStorage.getItem('fp_script_url')    || 'https://script.google.com/macros/s/AKfycbyvs0EEYQO4IYcA9apJf7eVuscT7fIIz9Wmn6GHXaZsxMdwLmgcHwNW_SuodNBdNSt3kQ/exec';
+var IMAGE_SERVER_URL   = localStorage.getItem('fp_image_server_url') || '';
+var ADMIN_EMAIL         = localStorage.getItem('fp_admin_email') || '';
+
+// ─── USER & APP STATE ──────────────────────────────────────────────────────────
+var U = {};
+var S = {
+  W:0, H:0,
+  vp:{ x:0, y:0, locked:false },
+  wBx:0, kBx:0, wZY:0, kMY:0,
+  wLocked:false, kLocked:false,
+  // Property line (building offset) — activated by tapping corner knob
+  pActive:false, pBx:0, pZY:0, pLocked:false, pLockedExit:null, pLockedBx:null, pLockedZY:null,
+  eyeH:1200, scaleFactor:1.0, calMethod1:null, calMethod2:null, focal:0,
+  drag:null, _lp:{x:0,y:0}, startP:{x:0,y:0}, moved:false, spokeMode:null, edgeInputMode:'manual',
+  // A4-sheet calibration mode (Method 2) — two tapped points on the sheet's edges
+  aMode:false, aPts:[],
+  recs:[], imgLoaded:false,
+  rawImgB64:null, imgMimeType:'image/jpeg',
+  selMats:new Set(),
+  lat:null, lng:null
+};
+
+// ─── LOGIN ─────────────────────────────────────────────────────────────────────
+
+// ─── PHONE MODEL AUTOCOMPLETE ──────────────────────────────────────────────────
+// Seed list: common phone models sold in India, grouped loosely by brand.
+// Not exhaustive by design — anything a surveyor actually types gets added
+// to fp_custom_models permanently (see saveCustomModel), so the effective
+// list grows to match real field devices over time instead of us trying to
+// hand-maintain an exhaustive catalog upfront.
+var SEED_MODELS = [
+  // Apple — back to iPhone 6 (~2014)
+  'iPhone 6','iPhone 6 Plus','iPhone 6s','iPhone 6s Plus',
+  'iPhone SE (2016)','iPhone 7','iPhone 7 Plus','iPhone 8','iPhone 8 Plus',
+  'iPhone X','iPhone XR','iPhone XS','iPhone XS Max',
+  'iPhone SE (2020)','iPhone SE (2022)',
+  'iPhone 11','iPhone 11 Pro','iPhone 11 Pro Max',
+  'iPhone 12','iPhone 12 Mini','iPhone 12 Pro','iPhone 12 Pro Max',
+  'iPhone 13','iPhone 13 Mini','iPhone 13 Pro','iPhone 13 Pro Max',
+  'iPhone 14','iPhone 14 Plus','iPhone 14 Pro','iPhone 14 Pro Max',
+  'iPhone 15','iPhone 15 Plus','iPhone 15 Pro','iPhone 15 Pro Max',
+  'iPhone 16','iPhone 16 Plus','iPhone 16 Pro','iPhone 16 Pro Max','iPhone 16e',
+  'iPhone 17','iPhone 17 Pro','iPhone 17 Pro Max','iPhone 17 Air',
+  // Samsung Galaxy S — back to S6 (2015)
+  'Samsung Galaxy S6','Samsung Galaxy S6 Edge','Samsung Galaxy S7','Samsung Galaxy S7 Edge',
+  'Samsung Galaxy S8','Samsung Galaxy S8+','Samsung Galaxy S9','Samsung Galaxy S9+',
+  'Samsung Galaxy S10e','Samsung Galaxy S10','Samsung Galaxy S10+','Samsung Galaxy S10 Lite',
+  'Samsung Galaxy S20','Samsung Galaxy S20+','Samsung Galaxy S20 Ultra','Samsung Galaxy S20 FE',
+  'Samsung Galaxy S21','Samsung Galaxy S21+','Samsung Galaxy S21 Ultra','Samsung Galaxy S21 FE',
+  'Samsung Galaxy S22','Samsung Galaxy S22+','Samsung Galaxy S22 Ultra',
+  'Samsung Galaxy S23','Samsung Galaxy S23+','Samsung Galaxy S23 Ultra','Samsung Galaxy S23 FE',
+  'Samsung Galaxy S24','Samsung Galaxy S24+','Samsung Galaxy S24 Ultra','Samsung Galaxy S24 FE',
+  'Samsung Galaxy S25','Samsung Galaxy S25+','Samsung Galaxy S25 Ultra','Samsung Galaxy S25 Edge',
+  'Samsung Galaxy S26','Samsung Galaxy S26+','Samsung Galaxy S26 Ultra',
+  // Samsung Galaxy Note (discontinued line, still common in the field)
+  'Samsung Galaxy Note 4','Samsung Galaxy Note 5','Samsung Galaxy Note 8',
+  'Samsung Galaxy Note 9','Samsung Galaxy Note 10','Samsung Galaxy Note 10+',
+  'Samsung Galaxy Note 20','Samsung Galaxy Note 20 Ultra',
+  // Samsung foldables
+  'Samsung Galaxy Fold','Samsung Galaxy Z Fold2','Samsung Galaxy Z Fold3','Samsung Galaxy Z Fold4',
+  'Samsung Galaxy Z Fold5','Samsung Galaxy Z Fold6',
+  'Samsung Galaxy Z Flip','Samsung Galaxy Z Flip3','Samsung Galaxy Z Flip4',
+  'Samsung Galaxy Z Flip5','Samsung Galaxy Z Flip6',
+  // Samsung Galaxy A/J/M/F — budget/midrange, common older field devices
+  'Samsung Galaxy J2','Samsung Galaxy J5','Samsung Galaxy J7','Samsung Galaxy J7 Prime',
+  'Samsung Galaxy A5 (2017)','Samsung Galaxy A7 (2018)',
+  'Samsung Galaxy A10','Samsung Galaxy A20','Samsung Galaxy A30','Samsung Galaxy A50','Samsung Galaxy A70',
+  'Samsung Galaxy A21s','Samsung Galaxy A31','Samsung Galaxy A51','Samsung Galaxy A71',
+  'Samsung Galaxy A12','Samsung Galaxy A22','Samsung Galaxy A32','Samsung Galaxy A52','Samsung Galaxy A72',
+  'Samsung Galaxy A13','Samsung Galaxy A23','Samsung Galaxy A33','Samsung Galaxy A53','Samsung Galaxy A73',
+  'Samsung Galaxy A14','Samsung Galaxy A24','Samsung Galaxy A15','Samsung Galaxy A16',
+  'Samsung Galaxy A25','Samsung Galaxy A26','Samsung Galaxy A34','Samsung Galaxy A35',
+  'Samsung Galaxy A54','Samsung Galaxy A55','Samsung Galaxy A56',
+  'Samsung Galaxy M10','Samsung Galaxy M20','Samsung Galaxy M30','Samsung Galaxy M31','Samsung Galaxy M51',
+  'Samsung Galaxy M15','Samsung Galaxy M16','Samsung Galaxy M34','Samsung Galaxy M35',
+  'Samsung Galaxy F14','Samsung Galaxy F15',
+  // Google (Nexus + Pixel, back to ~2015)
+  'Nexus 5X','Nexus 6P','Pixel','Pixel XL','Pixel 2','Pixel 2 XL','Pixel 3','Pixel 3 XL',
+  'Pixel 3a','Pixel 3a XL','Pixel 4','Pixel 4 XL','Pixel 4a','Pixel 5','Pixel 5a',
+  'Pixel 6','Pixel 6 Pro','Pixel 6a',
+  'Pixel 7','Pixel 7 Pro','Pixel 7a','Pixel 8','Pixel 8 Pro','Pixel 8a',
+  'Pixel 9','Pixel 9 Pro','Pixel 9 Pro XL','Pixel 9a',
+  'Pixel 10','Pixel 10 Pro','Pixel 10 Pro XL','Pixel 10 Pro Fold',
+  // OnePlus — back to the original 2014 One
+  'OnePlus One','OnePlus 2','OnePlus X','OnePlus 3','OnePlus 3T','OnePlus 5','OnePlus 5T',
+  'OnePlus 6','OnePlus 6T','OnePlus 7','OnePlus 7 Pro','OnePlus 7T','OnePlus 7T Pro',
+  'OnePlus 8','OnePlus 8 Pro','OnePlus 8T','OnePlus 9','OnePlus 9 Pro','OnePlus 9R',
+  'OnePlus 10R','OnePlus 10 Pro','OnePlus 11','OnePlus 11R','OnePlus 12','OnePlus 12R',
+  'OnePlus 13','OnePlus 13R','OnePlus 14','OnePlus 14R','OnePlus 14 Pro',
+  'OnePlus Nord','OnePlus Nord 2','OnePlus Nord 3','OnePlus Nord 4',
+  'OnePlus Nord CE','OnePlus Nord CE 2','OnePlus Nord CE3 Lite','OnePlus Nord CE4',
+  // Xiaomi / Redmi / Poco — back to the original Redmi 1S / Mi 3 era
+  'Mi 3','Mi 4','Redmi 1S','Redmi 2','Redmi Note 3','Redmi Note 4','Redmi Note 5',
+  'Redmi Note 5 Pro','Redmi Note 6 Pro','Redmi Note 7','Redmi Note 7 Pro','Redmi Note 7S',
+  'Redmi Note 8','Redmi Note 8 Pro','Redmi Note 9','Redmi Note 9 Pro','Redmi Note 9 Pro Max',
+  'Redmi Note 10','Redmi Note 10 Pro','Redmi Note 10S','Redmi Note 11','Redmi Note 11 Pro',
+  'Redmi Note 12','Redmi Note 12 Pro','Redmi Note 13','Redmi Note 13 Pro','Redmi Note 13 Pro+',
+  'Redmi Note 14','Redmi Note 14 Pro',
+  'Redmi Note 15','Redmi Note 15 Pro','Redmi Note 15 Pro+','Redmi Note 15 5G Special Edition','Redmi 15',
+  'Redmi 4','Redmi 4A','Redmi 5','Redmi 5A','Redmi 6','Redmi 6A','Redmi 7','Redmi 7A',
+  'Redmi 8','Redmi 8A','Redmi 9','Redmi 9A','Redmi 9 Power','Redmi 10','Redmi 10A',
+  'Redmi 11 Prime','Redmi 12','Redmi 13','Redmi A1','Redmi A2','Redmi A3',
+  'Mi A1','Mi A2','Mi A3','Mi 5','Mi 6','Redmi Y1','Redmi Y2',
+  'Xiaomi Mi 9','Xiaomi Mi 10','Xiaomi Mi 11','Xiaomi 11 Lite','Xiaomi 12','Xiaomi 12 Pro',
+  'Xiaomi 13','Xiaomi 13 Pro','Xiaomi 14','Xiaomi 14 Pro','Xiaomi 14 Civi','Xiaomi 15','Xiaomi 16',
+  'Poco F1','Poco X2','Poco X3','Poco X3 Pro','Poco M2','Poco M3','Poco C3',
+  'Poco C65','Poco M6 Pro','Poco X5','Poco X5 Pro','Poco X6','Poco X6 Pro','Poco X7','Poco X7 Pro',
+  'Poco F5','Poco F6','Poco F6 Pro',
+  // Realme — spun off from Oppo in 2018
+  'Realme 1','Realme 2','Realme 2 Pro','Realme 3','Realme 3 Pro','Realme 5','Realme 5 Pro',
+  'Realme 5s','Realme 6','Realme 6 Pro','Realme 7','Realme 7 Pro','Realme 8','Realme 8 Pro',
+  'Realme 9','Realme 9 Pro','Realme 9 Pro+','Realme 10','Realme 10 Pro',
+  'Realme C1','Realme C2','Realme C11','Realme C12','Realme C21','Realme C25','Realme C30','Realme C33',
+  'Realme Narzo 10','Realme Narzo 20','Realme Narzo 30','Realme Narzo 50','Realme Narzo 60','Realme Narzo 70',
+  'Realme 11 Pro','Realme 11 Pro+','Realme 12 Pro','Realme 12 Pro+',
+  'Realme 13 Pro','Realme 13 Pro+','Realme GT 5','Realme GT 6',
+  // Vivo / iQOO — back to ~2016
+  'Vivo Y21','Vivo Y31','Vivo Y51','Vivo Y53','Vivo Y69','Vivo Y71','Vivo Y81','Vivo Y91',
+  'Vivo Y12','Vivo Y15','Vivo Y17','Vivo Y20','Vivo Y30','Vivo Y50',
+  'Vivo V5','Vivo V7','Vivo V9','Vivo V11','Vivo V15','Vivo V17','Vivo V19','Vivo V20',
+  'Vivo V21','Vivo V23','Vivo V25','Vivo V27','Vivo V29','Vivo V30','Vivo V30e','Vivo V40',
+  'Vivo Y100','Vivo Y200','Vivo X60','Vivo X70','Vivo X80','Vivo X90','Vivo X100','Vivo X200',
+  'iQOO 3','iQOO 7','iQOO 9','iQOO 11','iQOO 12','iQOO Z1','iQOO Z3','iQOO Z5','iQOO Z6',
+  'iQOO Z7','iQOO Z9','iQOO Neo 6','iQOO Neo 7','iQOO Neo 9','iQOO Neo 9 Pro',
+  // Oppo — back to ~2016
+  'Oppo A37','Oppo A57','Oppo A71','Oppo A83','Oppo F1','Oppo F1s','Oppo F3','Oppo F5',
+  'Oppo F7','Oppo F9','Oppo F11','Oppo F11 Pro','Oppo F15','Oppo F17','Oppo F19','Oppo F21',
+  'Oppo A5','Oppo A5s','Oppo A7','Oppo A9','Oppo A11k','Oppo A12','Oppo A15','Oppo A31',
+  'Oppo A52','Oppo A53','Oppo A54','Oppo A55','Oppo A56','Oppo A57','Oppo A74','Oppo A76',
+  'Oppo A77','Oppo A78','Oppo A79','Oppo Reno','Oppo Reno 2','Oppo Reno 3','Oppo Reno 4',
+  'Oppo Reno 5','Oppo Reno 6','Oppo Reno 7','Oppo Reno 8','Oppo Reno 10','Oppo Reno 11',
+  'Oppo Reno 12','Oppo Find X','Oppo Find X2','Oppo Find X3','Oppo Find X5','Oppo Find X7',
+  // Motorola — back to ~2015 (Moto G3/E2, Moto X)
+  'Moto G (3rd Gen)','Moto E2','Moto X Style','Moto G4','Moto G4 Plus','Moto G5','Moto G5 Plus',
+  'Moto G5s','Moto G6','Moto G6 Plus','Moto G7','Moto G7 Power','Moto G8','Moto G8 Power',
+  'Moto G9','Moto G9 Power','Moto G10','Moto G20','Moto G30','Moto G40','Moto G50','Moto G60',
+  'Moto G54','Moto G64','Moto G84','Moto Edge 20','Moto Edge 30','Moto Edge 40',
+  'Moto Edge 50','Moto Edge 50 Pro','Moto Edge 50 Fusion','Moto E4','Moto E5','Moto E6','Moto E7',
+  // Nothing / CMF
+  'Nothing Phone (1)','Nothing Phone (2)','Nothing Phone (2a)','Nothing Phone (2a) Special Edition',
+  'Nothing Phone (2a) Plus','Nothing Phone (3)','Nothing Phone (3a)','Nothing Phone (3a) Lite',
+  'Nothing Phone (3a) Pro','Nothing Phone (4a)','Nothing Phone (4a) Pro','Nothing Phone (4b)',
+  'CMF Phone 1','CMF Phone 2 Pro',
+  // Infinix / Tecno
+  'Infinix Hot 8','Infinix Hot 9','Infinix Hot 10','Infinix Hot 40',
+  'Infinix Note 8','Infinix Note 10','Infinix Note 40','Infinix Zero 8','Infinix Zero 40',
+  'Tecno Spark 5','Tecno Spark 8','Tecno Spark 20','Tecno Camon 12','Tecno Camon 30','Tecno Pova 6',
+  // Older Indian-market budget brands (still common in field surveys)
+  'Micromax Canvas','Micromax Bolt','Micromax Yu Yureka','Lava Iris','Lava Z61','Karbonn Titanium',
+  'Nokia 6.1','Nokia 5.1 Plus','Nokia 6.2','Nokia G21','Nokia G42','Asus Zenfone Max','Asus Zenfone 5'
+];
+
+function normalizeModel(s) {
+  return (s||'').trim().replace(/\s+/g,' ').toLowerCase();
+}
+
+// Every known model (seed + anything surveyors have typed before), deduped.
+function allKnownModels() {
+  var custom = JSON.parse(localStorage.getItem('fp_custom_models') || '[]');
+  var seen = {}, out = [];
+  SEED_MODELS.concat(custom).forEach(function(m){
+    var k = normalizeModel(m);
+    if (!k || seen[k]) return;
+    seen[k] = true; out.push(m);
+  });
+  return out;
+}
+
+// If `name` matches an existing model (case/whitespace-insensitive), return
+// that exact existing string so we always reuse one canonical spelling
+// instead of saving near-duplicates like "redmi note 5" vs "Redmi Note 5".
+function canonicalizeModel(name) {
+  var key = normalizeModel(name);
+  var match = allKnownModels().find(function(m){ return normalizeModel(m) === key; });
+  return match || name.trim().replace(/\s+/g,' ');
+}
+
+// Persists a genuinely new model to fp_custom_models. Returns the canonical
+// string to actually use (existing match if one was found, otherwise the
+// cleaned-up new value) — callers should use the return value, not `name`.
+function saveCustomModel(name) {
+  if (!name) return name;
+  var canon = canonicalizeModel(name);
+  var key = normalizeModel(canon);
+  var custom = JSON.parse(localStorage.getItem('fp_custom_models') || '[]');
+  var alreadyKnown = SEED_MODELS.concat(custom).some(function(m){ return normalizeModel(m) === key; });
+  if (!alreadyKnown) {
+    custom.push(canon);
+    localStorage.setItem('fp_custom_models', JSON.stringify(custom));
+  }
+  return canon;
+}
+
+function preselectLastModel() {
+  var last = localStorage.getItem('fp_last_model');
+  if (last) document.getElementById('l-model').value = last;
+}
+
+// Fuzzy-ish match: every whitespace-separated token the user typed must
+// appear as a substring somewhere in the candidate (in any order), so
+// "note 13 pro" matches "Redmi Note 13 Pro" without needing exact prefix order.
+function matchesQuery(candidate, query) {
+  var c = normalizeModel(candidate);
+  var tokens = normalizeModel(query).split(' ').filter(Boolean);
+  return tokens.every(function(t){ return c.indexOf(t) !== -1; });
+}
+
+function onModelInput() {
+  var input = document.getElementById('l-model');
+  var box   = document.getElementById('l-model-suggestions');
+  var q = input.value.trim();
+  var pool = allKnownModels();
+  var matches = q
+    ? pool.filter(function(m){ return matchesQuery(m, q); }).slice(0, 8)
+    : pool.slice(0, 8);
+  if (!matches.length) { box.style.display='none'; box.innerHTML=''; return; }
+  box.innerHTML = matches.map(function(m){
+    return '<div onmousedown="event.preventDefault();selectModel(\''
+      + m.replace(/'/g,"\\'") + '\')" style="padding:9px 12px;cursor:pointer;font-size:14px;'
+      + 'border-bottom:1px solid rgba(255,255,255,0.06);">' + m + '</div>';
+  }).join('');
+  box.style.display = 'block';
+}
+function selectModel(m) {
+  document.getElementById('l-model').value = m;
+  hideModelSuggestions();
+}
+function hideModelSuggestions() {
+  document.getElementById('l-model-suggestions').style.display = 'none';
+}
+
+var _knownName = null; // set by checkReturningSurveyor() when this email is already on file
+
+function doLogin() {
+  var name   = _knownName || document.getElementById('l-name').value.trim();
+  var phone  = document.getElementById('l-phone').value.trim();
+  var email  = document.getElementById('l-email').value.trim();
+  var height = parseFloat(document.getElementById('l-height').value);
+  var model  = document.getElementById('l-model').value.trim();
+
+  if (!name)  { showToast('Enter your name','error'); return; }
+  if (!phone) { showToast('Enter phone number','error'); return; }
+  if (!email || email.indexOf('@') === -1) { showToast('Enter a valid email','error'); return; }
+  if (!height || height < 100 || height > 230) { showToast('Enter your height in cm, e.g. 170','error'); return; }
+  if (!model) { showToast('Enter phone model','error'); return; }
+
+  model = saveCustomModel(model);
+  localStorage.setItem('fp_last_model', model);
+
+  U = { name, phone, email, model, heightCM: height, eyeH: computeEyeHFromHeightCM(height) };
+  localStorage.setItem('fp_user', JSON.stringify(U));
+  syncSurveyorProfile({ name: name, phone: phone, heightCM: height });
+  syncLoginToCalibrations();
+  startMain();
+}
+
+// Fired on the Email field's blur during login. If this email already has a
+// name on file (from a previous login, possibly on a different device), skip
+// re-asking for it — just show a welcome-back note and hide the Name field.
+// Also prefills phone/height from that record if this device doesn't have
+// them yet. Fails silently and shows the Name field as normal if the lookup
+// can't run (offline, no Apps Script configured, brand-new surveyor).
+function checkReturningSurveyor() {
+  var email = document.getElementById('l-email').value.trim();
+  var nameGroup = document.getElementById('l-name-group');
+  var note = document.getElementById('login-welcome-note');
+  _knownName = null;
+  note.style.display = 'none';
+  nameGroup.style.display = 'block';
+  if (!email || email.indexOf('@') === -1 || !APPS_SCRIPT_URL) return;
+
+  postToScript({ action:'getHeight', surveyor: email })
+    .then(function(d) {
+      if (d && d.name) {
+        _knownName = d.name;
+        nameGroup.style.display = 'none';
+        note.style.display = 'block';
+        note.textContent = 'Welcome back, ' + d.name + '!';
+        if (d.phone && !document.getElementById('l-phone').value) {
+          document.getElementById('l-phone').value = d.phone;
+        }
+        if (d.heightCM && !document.getElementById('l-height').value) {
+          document.getElementById('l-height').value = d.heightCM;
+        }
+      }
+    })
+    .catch(function() { /* non-fatal — just show the Name field */ });
+}
+
+function doLogout() {
+  if (!confirm('Log out?')) return;
+  localStorage.removeItem('fp_user');
+  showPage('pg-login');
+}
+
+function startMain() {
+  showPage('pg-main');
+  document.getElementById('hdr-user-name').textContent = U.name;
+  updateProcessButtonVisibility();
+
+  // eyeH is always derived fresh from height (never cached per phone-model —
+  // see computeEyeHFromHeightCM). Method 1 and Method 2 each store their own
+  // scaleFactor independently; the ACTIVE one is whichever method the user
+  // has selected in the dropdown (persisted per phone model), so testing
+  // exercises one method at a time instead of a silent blend.
+  var cal = JSON.parse(localStorage.getItem('fp_cal_' + U.model) || '{}');
+  S.eyeH = U.eyeH || 1200;
+  S.calMethod1 = cal.method1 || null;
+  S.calMethod2 = cal.method2 || null;
+  S.calMethodChoice = localStorage.getItem('fp_calchoice_' + U.model) || (cal.method1 ? 'method1' : 'method2');
+  S.scaleFactor = computeActiveScaleFactor();
+  updateCalBadge();
+  updateQueueBadge();
+  flushQueue(); // pick up anything saved while offline last session
+
+  // Show setup banner if no Apps Script configured
+  document.getElementById('setup-banner').style.display =
+    (!APPS_SCRIPT_URL) ? 'block' : 'none';
+
+  // Height (for the camera-height estimate) may already be on file for this
+  // email from a previous device/session — fetch it if we don't have it locally
+  fetchHeightIfMissing();
+
+  // Geolocation
+  refreshGeo();
+}
+
+function showPage(id) {
+  ['pg-login','pg-main'].forEach(function(p) {
+    document.getElementById(p).classList.toggle('hidden', p !== id);
+  });
+}
+
+// ─── GEOLOCATION ───────────────────────────────────────────────────────────────
+function refreshGeo() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    S.lat = pos.coords.latitude.toFixed(6);
+    S.lng = pos.coords.longitude.toFixed(6);
+  }, function() {});
+}
+
+// ─── FILE LOADING ──────────────────────────────────────────────────────────────
+function loadFile(e) {
+  var f = e.target.files[0]; if (!f) return;
+  S.imgMimeType = f.type || 'image/jpeg';
+
+  var url = URL.createObjectURL(f);
+  var im = new Image();
+  im.onload = function() {
+    // Compress to max 1200px at load time so rawImgB64 is always small enough to store
+    var MAX = 1200, Q = 0.82;
+    var w = im.naturalWidth, h = im.naturalHeight;
+    if (w > MAX || h > MAX) {
+      if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+      else       { w = Math.round(w * MAX / h); h = MAX; }
+    }
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(im, 0, 0, w, h);
+    S.rawImgB64 = c.toDataURL('image/jpeg', Q);
+    S.imgMimeType = 'image/jpeg';
+    console.log('[FP] Image stored, size:', S.rawImgB64.length);
+      var wrap = document.getElementById('vwrap');
+      S.W = wrap.clientWidth;
+      S.H = Math.floor(S.W * im.naturalHeight / im.naturalWidth);
+      wrap.style.height = S.H + 'px';
+
+      S.focal = S.W / (2 * Math.tan(28 * Math.PI / 180));
+
+      // LOCK RULE: reset zero (w) and kerb (k), preserve VP if locked
+      if (!S.vp.locked) {
+        S.vp = { x: S.W * 0.50, y: S.H * 0.28, locked: false };
+      }
+      S.wZY = S.H * 0.55; S.kMY = S.H * 0.78;
+      S.wBx = S.W * 0.82; S.kBx = S.W * 0.18;
+      // Apply fence so initial handles are within frame
+      S.wBx = clampBx(S.wBx, S.wZY);
+      S.kBx = clampBx(S.kBx, S.kMY);
+      S.wLocked = false; S.kLocked = false;
+      S.spokeMode = null; S.edgeInputMode = 'generate'; // Generate is now the default — switch to Manual via the notch if needed
+      // Reset property line — stays inactive for each new image
+      S.pActive = false; S.pLocked = false; S.pLockedExit = null; S.pLockedBx = null; S.pLockedZY = null;
+      S.pBx = S.W * 0.5; S.pZY = S.H * 0.4; // default position (top-centre)
+
+      var svg = document.getElementById('svg');
+      svg.setAttribute('viewBox', '0 0 ' + S.W + ' ' + S.H);
+      var si = document.getElementById('simg');
+      si.setAttribute('href', url);
+      si.setAttribute('width',  S.W);
+      si.setAttribute('height', S.H);
+
+      document.getElementById('empty').style.display        = 'none';
+      document.getElementById('img-actions').style.display  = 'block';
+      document.getElementById('ovr').style.display          = 'flex';
+      document.getElementById('hint').style.display         = 'block';
+      document.getElementById('prop-knob').style.display    = 'block';
+      document.getElementById('pan-controls').style.display = 'block';
+      svg.style.display = 'block';
+      S.imgLoaded = true;
+      hideDownloadBanner();
+      Z = {scale:1,tx:0,ty:0}; applyZoom();
+
+      svg.removeEventListener('pointerdown',  onPD);
+      svg.removeEventListener('pointermove',  onPM);
+      svg.removeEventListener('pointerup',    onPU);
+      svg.removeEventListener('pointercancel',onPU);
+      svg.addEventListener('pointerdown',  onPD, { passive:true  });
+      svg.addEventListener('pointermove',  onPM, { passive:false });
+      svg.addEventListener('pointerup',    onPU, { passive:true  });
+      svg.addEventListener('pointercancel',onPU, { passive:true  });
+      redraw();
+      e.target.value = '';
+  };
+  im.src = url;
+}
+
+function openReplaceMenu()  { document.getElementById('replace-modal').style.display='flex'; }
+function closeReplaceModal(e) {
+  if (!e || e.target===document.getElementById('replace-modal'))
+    document.getElementById('replace-modal').style.display='none';
+}
+
+function openCameraWarning() { document.getElementById('camera-warning-modal').style.display='flex'; }
+function proceedToCamera() {
+  document.getElementById('camera-warning-modal').style.display='none';
+  document.getElementById('fin-cam').click();
+}
+
+// ─── PROPERTY LINE GEOMETRY ───────────────────────────────────────────────────
+function offsetMMRaw() {
+  // Distance between property line and building edge line, measured at building edge y
+  var pXc = lineX(S.pBx, S.wZY), wXc = lineX(S.wBx, S.wZY);
+  return Math.abs(toWorldMM(pXc, S.wZY) - toWorldMM(wXc, S.wZY));
+}
+function offsetMM() {
+  return S.pActive ? Math.round(offsetMMRaw() * S.scaleFactor) : null;
+}
+
+// ─── GEOMETRY ──────────────────────────────────────────────────────────────────
+function lineX(bx, y) {
+  var d = S.H - S.vp.y;
+  return d ? S.vp.x + (bx - S.vp.x) * (y - S.vp.y) / d : bx;
+}
+function toWorldMM(sx, sy) {
+  return sy <= S.vp.y ? 0 : (sx - S.vp.x) * (S.eyeH / (sy - S.vp.y));
+}
+function widthMMRaw() {
+  var wXc = lineX(S.wBx, S.kMY), kXc = lineX(S.kBx, S.kMY);
+  return Math.abs(toWorldMM(wXc, S.kMY) - toWorldMM(kXc, S.kMY));
+}
+function widthMM() {
+  return Math.round(widthMMRaw() * S.scaleFactor);
+}
+// ── A4 Method 2: solve vp + scaleFactor from 4 tapped corners. Tap order is
+// TL, TR, BR, BL — the two long sides of the rectangle (TL-BL and TR-BR) are
+// parallel in reality, so their intersection in the photo IS the vanishing
+// point, the same principle used for the batch Measurements pipeline's
+// line-intersection vp. This is the piece that genuinely needs an accurate
+// baseline — a single A4 sheet's short edges make for a noisy vp estimate,
+// which is why laying multiple sheets end-to-end (stacked in the direction
+// of travel) before tapping is worth doing: it lengthens these same two
+// lines without changing any of this math.
+//
+// eyeH is NOT solved from the sheet's two depths anymore — it uses the
+// stable login-derived S.eyeH instead. Turned out unnecessary: an eyeH error
+// is a pure multiplicative constant in the width formula, and a scaleFactor
+// fit from a known width cancels that constant exactly regardless of where
+// eyeH came from — it doesn't need to be independently accurate. Solving it
+// from the sheet's two depths just added noise (a small, nearby baseline)
+// for no actual accuracy benefit.
+var A4_LONG_MM = 297;
+
+function lineThrough2Pts(a, b) {
+  var dy = b.y - a.y;
+  if (Math.abs(dy) < 1e-6) return null; // near-horizontal — can't solve meaningfully
+  var m = (b.x - a.x) / dy;
+  return { m: m, c: a.x - m * a.y };
+}
+
+function solveA4Calibration(pts) {
+  // pts = [TL, TR, BR, BL]
+  var leftLine  = lineThrough2Pts(pts[0], pts[3]); // TL-BL
+  var rightLine = lineThrough2Pts(pts[1], pts[2]); // TR-BR
+  if (!leftLine || !rightLine) return null;
+  var vp = intersectLinesXonY(leftLine, rightLine);
+  if (!vp) return null;
+
+  var yFar  = (pts[0].y + pts[1].y) / 2;
+  var yNear = (pts[2].y + pts[3].y) / 2;
+  if (yFar <= vp.y || yNear <= vp.y) return null; // vp should sit above both tapped edges
+
+  var pxFar  = Math.abs(pts[1].x - pts[0].x);
+  var pxNear = Math.abs(pts[2].x - pts[3].x);
+  if (pxFar <= 0 || pxNear <= 0) return null;
+
+  var eyeH = S.eyeH;
+  function toWorldMMLocal(sx, sy) { return sy <= vp.y ? 0 : (sx - vp.x) * (eyeH / (sy - vp.y)); }
+  var rawFar  = Math.abs(toWorldMMLocal(pts[1].x, yFar)  - toWorldMMLocal(pts[0].x, yFar));
+  var rawNear = Math.abs(toWorldMMLocal(pts[2].x, yNear) - toWorldMMLocal(pts[3].x, yNear));
+  var avgRaw = (rawFar + rawNear) / 2; // averaging both edges' implied scale is a free noise reduction
+  if (!(avgRaw > 0)) return null;
+
+  return { scaleFactor: A4_LONG_MM / avgRaw, vp: vp };
+}
+function exitPoint(bx) {
+  var sl = (bx - S.vp.x) / (S.H - S.vp.y);
+  var tx = S.vp.x + sl*(S.H - S.vp.y), ty = S.H;
+  if      (tx > S.W) { tx = S.W; ty = S.vp.y + (S.W - S.vp.x) / sl; }
+  else if (tx < 0)   { tx = 0;   ty = S.vp.y + (0   - S.vp.x) / sl; }
+  return { x:tx, y:ty };
+}
+function framePath(p0, p1) {
+  var W=S.W,H=S.H;
+  var oR=function(p){return p.x>W-2;}, oL=function(p){return p.x<2;}, oB=function(p){return p.y>H-2;};
+  var d='M '+p0.x.toFixed(1)+' '+p0.y.toFixed(1);
+  if(oB(p0)&&oB(p1)){d+=' L '+p1.x.toFixed(1)+' '+H;return d;}
+  if     (oR(p0)){d+=' L '+W+' '+H;if(!oB(p1))d+=' L 0 '+H;}
+  else if(oL(p0)){d+=' L 0 '+H;   if(!oB(p1))d+=' L '+W+' '+H;}
+  else{if(oR(p1))d+=' L '+W+' '+H;else if(oL(p1))d+=' L 0 '+H;}
+  d+=' L '+p1.x.toFixed(1)+' '+p1.y.toFixed(1);
+  return d;
+}
+
+// ─── FENCE HELPER ─────────────────────────────────────────────────────────────
+// Clamp bx so the rendered handle at (bx,y) stays within [pad, W-pad]
+var FENCE = 28; // px padding from edge (roughly handle radius)
+function clampBx(bx, y) {
+  if (y <= S.vp.y) return bx;
+  var ratio = (S.H - S.vp.y) / (y - S.vp.y);
+  var minBx = S.vp.x + (FENCE - S.vp.x) * ratio;
+  var maxBx = S.vp.x + (S.W - FENCE - S.vp.x) * ratio;
+  if (minBx > maxBx) { var tmp=minBx; minBx=maxBx; maxBx=tmp; }
+  return Math.max(minBx, Math.min(maxBx, bx));
+}
+
+// ─── ZOOM STATE ────────────────────────────────────────────────────────────────
+var Z = { scale:1, tx:0, ty:0 };
+var _ptrs = {};   // active pointers: pointerId → raw SVG coords
+var _pinch0 = null;
+
+function svgRaw(e) {
+  var r = document.getElementById('svg').getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) / r.width  * S.W,
+    y: (e.clientY - r.top)  / r.height * S.H
+  };
+}
+function toContent(raw) {
+  return { x: (raw.x - Z.tx) / Z.scale, y: (raw.y - Z.ty) / Z.scale };
+}
+function getXY(e) { return toContent(svgRaw(e)); }
+
+function clampZoom() {
+  Z.tx = Math.max(S.W*(1-Z.scale), Math.min(0, Z.tx));
+  Z.ty = Math.max(S.H*(1-Z.scale), Math.min(0, Z.ty));
+}
+function applyZoom() {
+  var zg = document.getElementById('zoom-group');
+  if (zg) zg.setAttribute('transform',
+    'translate('+Z.tx.toFixed(1)+','+Z.ty.toFixed(1)+') scale('+Z.scale.toFixed(3)+')');
+  var zr = document.getElementById('zoom-reset');
+  var isZ = Z.scale > 1.05;
+  if (zr) {
+    zr.style.display = isZ ? 'block' : 'none';
+    var zl = document.getElementById('zoom-label');
+    if (zl && isZ) zl.textContent = Z.scale.toFixed(1)+'×';
+  }
+  // At scale 1, hand vertical single-finger gestures back to the browser so
+  // the page scrolls normally when a finger starts on the photo. Once zoomed
+  // in, take full control so pan/pinch/drag don't fight the page for the
+  // gesture. Both the svg and its wrapper need this — an ancestor with
+  // touch-action:none overrides a descendant's more permissive value.
+  var ta = isZ ? 'none' : 'pan-y';
+  var svgEl = document.getElementById('svg');
+  if (svgEl) svgEl.style.touchAction = ta;
+  var vwrap = document.getElementById('vwrap');
+  if (vwrap) vwrap.style.touchAction = ta;
+  // Re-render UI elements so counter-scale (isc) reflects new zoom level
+  if (S.imgLoaded) redraw();
+}
+function resetZoom() { Z={scale:1,tx:0,ty:0}; applyZoom(); }
+function zoomBy(factor) {
+  if (!S.W) return;
+  var ns = Math.max(1, Math.min(6, Z.scale * factor));
+  // Zoom toward center of image
+  var cx = S.W/2, cy = S.H/2;
+  Z.tx = cx - (cx - Z.tx) * ns / Z.scale;
+  Z.ty = cy - (cy - Z.ty) * ns / Z.scale;
+  Z.scale = ns;
+  clampZoom(); applyZoom();
+}
+// Button-driven panning — same math as the drag-to-pan gesture, as a fallback
+// for anyone who finds pinch-to-zoom/pan awkward. A no-op at 1x zoom, since
+// clampZoom() pins tx/ty to 0 there regardless of what's added.
+function panBy(dx, dy) {
+  if (!S.W) return;
+  Z.tx += dx;
+  Z.ty += dy;
+  clampZoom(); applyZoom();
+}
+
+function pDist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+function pMid(a,b) { return {x:(a.x+b.x)/2,y:(a.y+b.y)/2}; }
+function distPointToSegment(p, a, b) {
+  var dx=b.x-a.x, dy=b.y-a.y, len2=dx*dx+dy*dy;
+  var t = len2 ? Math.max(0, Math.min(1, ((p.x-a.x)*dx+(p.y-a.y)*dy)/len2)) : 0;
+  var qx=a.x+t*dx, qy=a.y+t*dy;
+  return Math.hypot(p.x-qx, p.y-qy);
+}
+
+// ─── MAGNIFYING LOUPE ────────────────────────────────────────────────────────
+// A finger is much wider than these lines, so any precision tap — placing
+// the horizon point, dragging an edge line, or picking a spoke — gets a
+// zoomed preview bubble offset above the fingertip while it's held down.
+// Position it using content-root (untransformed) so it's correct at any
+// pan/zoom level, and clamp on-screen so it never goes off the viewport.
+var MAG_SIZE = 190, MAG_FACTOR = 2.5;
+function showMagnifier(contentPt, clientX, clientY) {
+  var mag = document.getElementById('magnifier');
+  mag.style.display = 'block';
+  var OFFSET = 100; // px above the fingertip
+  var left = clientX - MAG_SIZE/2;
+  var top  = clientY - MAG_SIZE - OFFSET;
+  if (top < 6) top = clientY + OFFSET; // finger near top of screen — show below instead
+  left = Math.max(6, Math.min(window.innerWidth  - MAG_SIZE - 6, left));
+  top  = Math.max(6, Math.min(window.innerHeight - MAG_SIZE - 6, top));
+  mag.style.left = left + 'px';
+  mag.style.top  = top + 'px';
+
+  var totalScale = Z.scale * MAG_FACTOR;
+  var tx = MAG_SIZE/2 - contentPt.x * totalScale;
+  var ty = MAG_SIZE/2 - contentPt.y * totalScale;
+  document.getElementById('mag-use-wrap').setAttribute('transform', 'translate('+tx+','+ty+') scale('+totalScale+')');
+
+  // Fine 100mm spokes, drawn directly in the magnifier's own coordinate
+  // space (not cloned from the main view, which only shows the coarse
+  // 500mm set) — full precision exactly where there's room to use it,
+  // using the SAME transform as the photo clone above so they align.
+  // The spoke nearest the crosshair (dead centre of the loupe = exactly
+  // where the fingertip is, per the offset math above) is highlighted
+  // bright white — that's the one that will actually get picked if the
+  // finger lifts right now, so the selection is visible BEFORE releasing,
+  // not just discovered after the fact.
+  var fineEl = document.getElementById('mag-fine-spokes');
+  if (S.spokeMode && S.edgeInputMode === 'generate') {
+    var w = (1.2*totalScale/Z.scale).toFixed(2); // constant screen width regardless of mag zoom
+    var fineSpokes = generateSpokes(SPOKE_STEP_MM);
+    var nearest = null, nearestDist = Infinity;
+    fineSpokes.forEach(function(s) {
+      var d = distPointToSegment(contentPt, S.vp, s.exit);
+      if (d < nearestDist) { nearestDist = d; nearest = s; }
+    });
+    fineEl.innerHTML = fineSpokes.map(function(s) {
+      var x1 = tx + S.vp.x*totalScale, y1 = ty + S.vp.y*totalScale;
+      var x2 = tx + s.exit.x*totalScale, y2 = ty + s.exit.y*totalScale;
+      var isNearest = (s === nearest);
+      var op = isNearest ? 0.95 : (s.thick ? 0.45 : 0.27);
+      var sw = isNearest ? (w*2.4) : (s.thick ? (w*1.8) : w);
+      var color = isNearest ? (S.spokeMode==='w' ? '#39ff14' : '#ff10f0') : 'white';
+      return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-opacity="'+op+'" stroke-width="'+sw+'"/>';
+    }).join('');
+  } else {
+    fineEl.innerHTML = '';
+  }
+}
+function hideMagnifier() {
+  document.getElementById('magnifier').style.display = 'none';
+  document.getElementById('mag-fine-spokes').innerHTML = '';
+}
+// True only for the single-finger interactions where fat-finger precision
+// actually matters — not panning (already coarse/deliberate) or no drag at all.
+function magnifierRelevant() {
+  return S.drag === 'vp' || S.drag === 'w' || S.drag === 'k' || S.drag === 'p' || S.drag === 'spoke';
+}
+
+// ─── SPOKE PICKER ──────────────────────────────────────────────────────────────
+// Alternative to dragging the building/kerb lines from scratch: once the
+// horizon (vanishing point) is locked, fan out candidate lines radiating
+// from it, spaced by REAL-WORLD lateral distance (not arbitrary pixel
+// spacing) — every 100mm, with every 500mm drawn thicker and labelled. The
+// person just taps whichever one already lines up with the real edge in
+// the photo. This is a SEPARATE input mode from manual dragging (switched
+// via the notch above the photo), not layered on top of it, so the two
+// never fight for the same taps.
+var SPOKE_STEP_MM  = 100;
+var SPOKE_THICK_MM = 500;
+function generateSpokes(stepMM) {
+  stepMM = stepMM || SPOKE_STEP_MM;
+  // Spacing is computed in real-world mm at the frame's bottom row, then
+  // converted to pixels — so it automatically widens/narrows correctly for
+  // this surveyor's calibrated eye height and this photo's horizon position,
+  // rather than a fixed pixel guess that's wrong for some photos.
+  var kH = (S.H - S.vp.y) > 0 ? S.eyeH / (S.H - S.vp.y) : 0; // mm per px at bottom row
+  if (!(kH > 0)) kH = 1;
+  var overscan = 0.9; // go well past the frame edges (was 0.35) to cover very wide-angle edges
+  var pxHalfRange = S.W * (0.5 + overscan);
+  var maxOffsetMM = Math.ceil((pxHalfRange * kH) / stepMM) * stepMM;
+  var spokes = [];
+  for (var mm = -maxOffsetMM; mm <= maxOffsetMM; mm += stepMM) {
+    var bx = S.vp.x + mm / kH;
+    spokes.push({ bx: bx, exit: exitPoint(bx), mm: mm, thick: (Math.abs(Math.round(mm)) % SPOKE_THICK_MM === 0) });
+  }
+  return spokes;
+}
+function updateSpokeHint() {
+  var el = document.getElementById('spoke-hint');
+  if (!el) return;
+  if (S.spokeMode === 'w') {
+    el.textContent = '👆 Tap the line on the BUILDING edge';
+    el.style.color = 'var(--building)';
+    el.style.display = 'block';
+  } else if (S.spokeMode === 'k') {
+    el.textContent = '👆 Tap the line on the ROAD/KERB edge';
+    el.style.color = 'var(--kerb)';
+    el.style.display = 'block';
+  } else {
+    el.style.display = 'none';
+  }
+}
+function updateEdgeModeToggle() {
+  var mb = document.getElementById('mode-btn-manual'), gb = document.getElementById('mode-btn-generate');
+  var wrap = document.getElementById('edge-mode-toggle');
+  if (!mb || !gb || !wrap) return;
+  wrap.style.display = S.imgLoaded ? 'flex' : 'none';
+  var on  = { background:'var(--accent)', color:'#fff' };
+  var off = { background:'transparent',  color:'var(--muted)' };
+  var m = S.edgeInputMode === 'manual' ? on : off;
+  var g = S.edgeInputMode === 'generate' ? on : off;
+  mb.style.background = m.background; mb.style.color = m.color;
+  gb.style.background = g.background; gb.style.color = g.color;
+}
+function switchEdgeMode(mode) {
+  S.edgeInputMode = mode;
+  if (mode === 'manual') {
+    S.spokeMode = null; // hand full control back to dragging — no spokes shown
+  } else if (mode === 'generate') {
+    if (!S.vp.locked) {
+      showToast('Lock the horizon point first, then edges will generate','error');
+    } else if (!S.wLocked && !S.kLocked) {
+      S.spokeMode = 'w';
+    }
+    // if one/both edges are already locked, switching here just shows the
+    // notch as selected without restarting a pick — nothing to regenerate
+  }
+  updateEdgeModeToggle();
+  updateSpokeHint();
+  redraw();
+}
+function handleSpokeTap(p) {
+  var spokes = generateSpokes();
+  var best = null, bestDist = Infinity;
+  spokes.forEach(function(sp) {
+    var d = distPointToSegment(p, S.vp, sp.exit);
+    if (d < bestDist) { bestDist = d; best = sp; }
+  });
+  var hr = 1/Z.scale, TOL = 60;
+  if (!best || bestDist > TOL*hr) return; // tap too far from any spoke — ignore, let them try again
+
+  if (S.spokeMode === 'w') {
+    S.wZY = Math.max(S.vp.y+30, Math.min(S.H-FENCE, S.H*0.55));
+    S.wBx = clampBx(lineX(best.bx, S.wZY), S.wZY);
+    S.spokeMode = 'k';
+  } else if (S.spokeMode === 'k') {
+    S.kMY = Math.max(S.vp.y+30, Math.min(S.H-FENCE, S.H*0.78));
+    S.kBx = clampBx(lineX(best.bx, S.kMY), S.kMY);
+    S.spokeMode = null;
+    showToast('Both edges set — switch to Manual to fine-tune, then lock','success');
+  }
+  updateSpokeHint();
+  redraw();
+}
+
+
+// ─── POINTER EVENTS ────────────────────────────────────────────────────────────
+function onPD(e) {
+  var raw = svgRaw(e);
+  var idsBefore = Object.keys(_ptrs).length; // count BEFORE this pointer joins
+  _ptrs[e.pointerId] = raw;
+  var ids = Object.keys(_ptrs);
+
+  if (ids.length >= 2) {
+    // Two fingers — start pinch, cancel any handle drag
+    S.drag = null;
+    hideMagnifier();
+    S._aWasPinch = true; // this gesture involved 2+ fingers — never treat it as an A4 tap
+    var pa=_ptrs[ids[0]], pb=_ptrs[ids[1]];
+    _pinch0 = { dist:pDist(pa,pb), mid:pMid(pa,pb), Z:{scale:Z.scale,tx:Z.tx,ty:Z.ty} };
+    // Only capture once we know this is a real pinch — capturing every bare
+    // tap (including ones that never become a drag) is what caused Safari/iOS
+    // to occasionally freeze and stop recognizing subsequent taps.
+    try { e.target.setPointerCapture(e.pointerId); } catch(ex) {}
+    return;
+  }
+
+  // A4 calibration mode — record where the finger went down, but don't
+  // commit to placing a point yet. If this is genuinely a tap (not the
+  // first finger of a pinch), it gets placed on pointer-up instead — that
+  // gives a second finger arriving shortly after room to be recognized as
+  // a pinch, rather than the first touch being swallowed as a tap the
+  // instant it lands.
+  if (S.aMode) {
+    if (idsBefore === 0) S._aWasPinch = false; // first finger of a fresh gesture
+    S._aTapPoint = toContent(raw);
+    S._t = Date.now();
+    showMagnifier(S._aTapPoint, e.clientX, e.clientY);
+    return;
+  }
+
+  // Single finger — hit-test in content coords
+  var p = toContent(raw);
+  S.startP = {x:p.x,y:p.y}; S.moved = false; S._t = Date.now();
+
+  if (S.spokeMode && S.edgeInputMode === 'generate') {
+    S.drag = 'spoke';
+  } else {
+  var wXz=lineX(S.wBx,S.wZY), kXm=lineX(S.kBx,S.kMY);
+  var p0=exitPoint(S.wBx), p1=exitPoint(S.kBx);
+  var hr = 1/Z.scale; // scale hit radius with zoom
+
+  var pXz = S.pActive ? lineX(S.pBx, S.pZY) : -9999;
+  var pExit = S.pActive ? exitPoint(S.pBx) : {x:-9999,y:-9999};
+  if     (Math.hypot(p.x-S.vp.x,p.y-S.vp.y) < 50*hr)                      S.drag='vp';
+  else if(Math.hypot(p.x-wXz,   p.y-S.wZY)   < 70*hr)                      S.drag='w';
+  else if(Math.hypot(p.x-kXm,   p.y-S.kMY)   < 70*hr)                      S.drag='k';
+  else if(S.pActive && Math.hypot(p.x-pXz,   p.y-S.pZY)   < 70*hr)         S.drag='p';
+  else if(S.wLocked && Math.hypot(p.x-p0.x,  p.y-p0.y)    < 40*hr)         S.drag='w';
+  else if(S.kLocked && Math.hypot(p.x-p1.x,  p.y-p1.y)    < 40*hr)         S.drag='k';
+  else if(S.pActive && S.pLocked && Math.hypot(p.x-pExit.x,p.y-pExit.y) < 40*hr) S.drag='p';
+  else                                                                         S.drag = Z.scale>1.05 ? 'pan' : null;
+  }
+
+  if (!S.drag) return;
+  if (magnifierRelevant()) showMagnifier(p, e.clientX, e.clientY);
+  try { e.target.setPointerCapture(e.pointerId); } catch(ex) {}
+  S._lp = p; S._rawLp = raw;
+}
+
+function onPM(e) {
+  var raw = svgRaw(e);
+  _ptrs[e.pointerId] = raw;
+  var ids = Object.keys(_ptrs);
+
+  // ── Pinch zoom ── (exponent >1 makes it respond more per mm of finger movement — more sensitive than a plain 1:1 distance ratio)
+  if (ids.length >= 2 && _pinch0) {
+    e.preventDefault();
+    var pa=_ptrs[ids[0]], pb=_ptrs[ids[1]];
+    var dist=pDist(pa,pb), mid=pMid(pa,pb);
+    var PINCH_SENSITIVITY = 1.8;
+    var ratio = Math.pow(dist / _pinch0.dist, PINCH_SENSITIVITY);
+    var ns = Math.max(1, Math.min(6, _pinch0.Z.scale * ratio));
+    var cx = (_pinch0.mid.x - _pinch0.Z.tx) / _pinch0.Z.scale;
+    var cy = (_pinch0.mid.y - _pinch0.Z.ty) / _pinch0.Z.scale;
+    Z.scale=ns; Z.tx=mid.x-cx*ns; Z.ty=mid.y-cy*ns;
+    clampZoom(); applyZoom();
+    return;
+  }
+
+  if (S.aMode) {
+    if (S._aTapPoint) {
+      var pA = toContent(raw);
+      S._aTapPoint = pA;
+      showMagnifier(pA, e.clientX, e.clientY);
+    }
+    return;
+  }
+
+  if (!S.drag) return;
+  var p = toContent(raw);
+  var dx=p.x-S._lp.x, dy=p.y-S._lp.y;
+  if (!S.moved && Math.hypot(p.x-S.startP.x,p.y-S.startP.y)>14) S.moved=true;
+  if (magnifierRelevant()) showMagnifier(p, e.clientX, e.clientY);
+
+  // ── Pan when zoomed ──
+  if (S.drag==='pan') {
+    e.preventDefault();
+    Z.tx += raw.x - S._rawLp.x;
+    Z.ty += raw.y - S._rawLp.y;
+    clampZoom(); applyZoom();
+    S._lp=p; S._rawLp=raw;
+    return;
+  }
+
+  // ── Handle drag ──
+  if (S.moved) {
+    e.preventDefault();
+    if (S.drag==='vp' && !S.vp.locked) {
+      S.vp.x=Math.max(FENCE,Math.min(S.W-FENCE,p.x));
+      S.vp.y=Math.max(FENCE,Math.min(S.H*0.6,p.y));
+    } else if (S.drag==='w' && !S.wLocked) {
+      S.wZY=Math.max(S.vp.y+30,Math.min(S.H-FENCE,S.wZY+dy));
+      var tX=lineX(S.wBx,S.wZY)+dx*2;
+      tX=Math.max(FENCE,Math.min(S.W-FENCE,tX));
+      S.wBx=clampBx(S.vp.x+(tX-S.vp.x)*(S.H-S.vp.y)/(S.wZY-S.vp.y),S.wZY);
+    } else if (S.drag==='k' && !S.kLocked) {
+      S.kMY=Math.max(S.vp.y+30,Math.min(S.H-FENCE,S.kMY+dy));
+      var tX2=lineX(S.kBx,S.kMY)+dx*2;
+      tX2=Math.max(FENCE,Math.min(S.W-FENCE,tX2));
+      S.kBx=clampBx(S.vp.x+(tX2-S.vp.x)*(S.H-S.vp.y)/(S.kMY-S.vp.y),S.kMY);
+    } else if (S.drag==='p' && S.pActive && !S.pLocked) {
+      S.pZY=Math.max(S.vp.y+30,Math.min(S.H-FENCE,S.pZY+dy));
+      var tXp=lineX(S.pBx,S.pZY)+dx*2;
+      tXp=Math.max(FENCE,Math.min(S.W-FENCE,tXp));
+      S.pBx=clampBx(S.vp.x+(tXp-S.vp.x)*(S.H-S.vp.y)/(S.pZY-S.vp.y),S.pZY);
+    }
+    S._lp=p; S._rawLp=raw; redraw();
+  }
+}
+
+function onPU(e) {
+  delete _ptrs[e.pointerId];
+  if (Object.keys(_ptrs).length < 2) _pinch0 = null;
+  hideMagnifier();
+
+  // Tap = any touch under 600ms (time-only, no movement penalty)
+  var isTap = (Date.now() - S._t) < 600;
+
+  if (S.aMode) {
+    // Use the finger's position AT RELEASE, not where it first touched down
+    // — holding, watching the magnifier, and sliding onto the exact corner
+    // before lifting is the whole point of the magnifier.
+    var aReleaseP = S._aTapPoint ? toContent(svgRaw(e)) : null;
+    if (isTap && !S._aWasPinch && aReleaseP && Object.keys(_ptrs).length === 0) {
+      placeA4Point(aReleaseP);
+    }
+    S._aTapPoint = null;
+    return;
+  }
+
+  if (S.drag === 'spoke' && isTap) {
+    handleSpokeTap(toContent(svgRaw(e))); // release position, same hold-to-adjust reasoning as above
+    if (Object.keys(_ptrs).length===0) { S.drag=null; S.moved=false; }
+    return;
+  }
+
+  if (S.drag && S.drag!=='pan' && isTap) {
+    if (S.drag==='vp') {
+      S.vp.locked = !S.vp.locked;
+      // If Generate mode is already selected (they locked the horizon
+      // first, then flipped the toggle, or are relocking after a nudge),
+      // start picking now that a horizon actually exists to fan spokes from.
+      if (S.vp.locked && S.edgeInputMode === 'generate' && !S.wLocked && !S.kLocked) {
+        S.spokeMode = 'w';
+        updateSpokeHint();
+      }
+    } else if (S.drag==='w') {
+      S.wLocked = !S.wLocked;
+      if (S.wLocked) {
+        var ep = exitPoint(S.wBx);
+        S.wLockedExit = {x:ep.x, y:ep.y};
+        S.wLockedBx = S.wBx; S.wLockedZY = S.wZY;
+      } else {
+        S.wLockedExit = null; S.wLockedBx = null;
+      }
+    } else if (S.drag==='k') {
+      S.kLocked = !S.kLocked;
+      if (S.kLocked) {
+        var ep2 = exitPoint(S.kBx);
+        S.kLockedExit = {x:ep2.x, y:ep2.y};
+        S.kLockedBx = S.kBx; S.kLockedMY = S.kMY;
+      } else {
+        S.kLockedExit = null; S.kLockedBx = null;
+      }
+    } else if (S.drag==='p') {
+      S.pLocked = !S.pLocked;
+      if (S.pLocked) {
+        var ep3 = exitPoint(S.pBx);
+        S.pLockedExit = {x:ep3.x, y:ep3.y};
+        S.pLockedBx = S.pBx; S.pLockedZY = S.pZY;
+      } else {
+        S.pLockedExit = null; S.pLockedBx = null; S.pLockedZY = null;
+      }
+    }
+    redraw(); updateLockBtns();
+  }
+  if (Object.keys(_ptrs).length===0) { S.drag=null; S.moved=false; }
+}
+
+// ─── DRAW ──────────────────────────────────────────────────────────────────────
+function lockIcon(locked) {
+  if(!locked) return '';
+  return '<g transform="translate(-8,-9)">'
+       + '<rect x="0" y="8" width="16" height="11" rx="2.5" fill="none" stroke="white" stroke-width="2"/>'
+       + '<path d="M4 8 V5 a4 4 0 0 1 8 0 V8" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/>'
+       + '</g>';
+}
+function redraw() {
+  if(!S.W)return;
+  var wXz=lineX(S.wBx,S.wZY), kXm=lineX(S.kBx,S.kMY);
+  var wXc=lineX(S.wBx,S.kMY), kXc=lineX(S.kBx,S.kMY);
+  var mm=widthMM();
+  document.getElementById('w-val').textContent    = mm||'—';
+  document.getElementById('side-lbl').textContent = S.wBx>S.kBx?'R':'L';
+  // Use frozen bx when locked so line angle can't drift
+  var wBxDraw = (S.wLocked && S.wLockedBx != null) ? S.wLockedBx : S.wBx;
+  var kBxDraw = (S.kLocked && S.kLockedBx != null) ? S.kLockedBx : S.kBx;
+  var wZYDraw = (S.wLocked && S.wLockedZY != null) ? S.wLockedZY : S.wZY;
+  var kMYDraw = (S.kLocked && S.kLockedMY != null) ? S.kLockedMY : S.kMY;
+
+  var p0 = (S.wLocked && S.wLockedExit) ? S.wLockedExit : exitPoint(wBxDraw);
+  var p1 = (S.kLocked && S.kLockedExit) ? S.kLockedExit : exitPoint(kBxDraw);
+
+  // isc = inverse scale: counter-scale UI elements so they stay constant screen size
+  var isc = 1 / Z.scale;
+  var sc = isc.toFixed(4); // used by both the guarded building/kerb overlay and the always-rendered A4 points below
+  var sw_width = (2.0*isc).toFixed(2);
+  var dash_w   = (4*isc)+' '+(3*isc);
+  // The Building-edge/Kerb-edge/VP overlay is meaningful during normal
+  // measurement AND during Method 1 calibration (you drag those exact lines
+  // onto the reference feature before entering its width) — hide it only
+  // for the calibration steps that don't need it (choosing a method, the A4
+  // instructions/tapping, and the result screen), where a leftover overlay
+  // from before is just confusing clutter.
+  var calPanelEl = document.getElementById('cal-panel');
+  var calPanelOpen = calPanelEl && calPanelEl.style.display !== 'none';
+  var method1El = document.getElementById('cal-step-method1');
+  var onMethod1 = method1El && method1El.style.display !== 'none';
+  var inCalFlow = (S.aMode || calPanelOpen) && !onMethod1;
+
+  // Per-edge visibility while spoke-picking: the edge just confirmed should
+  // show immediately in its neon colour (that's the annotation feedback),
+  // while the edge still being picked stays hidden — only its spokes show,
+  // no stray default-guess line underneath them.
+  var pickingActive = S.spokeMode && S.edgeInputMode === 'generate';
+  var wVisible = !(pickingActive && S.spokeMode === 'w');
+  var kVisible = !(pickingActive && (S.spokeMode === 'w' || S.spokeMode === 'k'));
+
+  // Frame outline — counter-scaled stroke (hidden during calibration or
+  // while either edge is still unconfirmed, see above)
+  var frameEl = document.getElementById('g-frame');
+  frameEl.setAttribute('d', (inCalFlow || pickingActive) ? '' : framePath(p0,p1));
+  frameEl.setAttribute('stroke-width', (5*isc).toFixed(2));
+
+  // depth grid — counter-scaled stroke
+  var grid='';
+  if (!inCalFlow && !pickingActive) {
+    for(var z=1000;z<=12000;z+=1000){
+      var py=S.vp.y+(S.focal*S.eyeH/z);
+      if(py>S.vp.y&&py<=S.H)
+        grid+='<line x1="'+lineX(wBxDraw,py)+'" y1="'+py
+             +'" x2="'+lineX(kBxDraw,py)+'" y2="'+py
+             +'" stroke="white" stroke-width="'+(1*isc).toFixed(2)+'" opacity="0.2"/>';
+    }
+  }
+  document.getElementById('g-grid').innerHTML=grid;
+
+  var bLeft=wBxDraw<kBxDraw, wLW=130, kLW=100;
+  var wLX=bLeft?32:-(wLW+32);
+  var kLX=bLeft?-(kLW+32):32;
+  var u='';
+  if (!inCalFlow) {
+
+  // XSZ stays constant on screen — scale by isc in content space
+  var XSZ = 12*isc;
+  // Stroke widths counter-scaled
+  var sw_line  = (2.5*isc).toFixed(2);
+  var sw_thick = (3.0*isc).toFixed(2);
+  var sw_knob  = (3.0*isc).toFixed(2);
+  var sw_cross = (3.5*isc).toFixed(2);
+  var sw_dim   = (2.0*isc).toFixed(2);
+  var dash_guide = (8*isc)+','+(5*isc);
+
+  // Perspective guide lines — draw to frozen exit point when locked. Each
+  // gated by its own visibility flag so a just-confirmed spoke pick shows
+  // immediately in neon while the other edge is still being picked.
+  if (wVisible) {
+  u+='<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+p0.x+'" y2="'+p0.y
+    +'" stroke="#39ff14" stroke-width="'+(S.wLocked?sw_thick:sw_line)+'" '
+    +(S.wLocked?'':'stroke-dasharray="'+dash_guide+'" ')+'opacity="'+(S.wLocked?1:0.8)+'"/>';
+  }
+  if (kVisible) {
+  u+='<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+p1.x+'" y2="'+p1.y
+    +'" stroke="#ff10f0" stroke-width="'+(S.kLocked?sw_thick:sw_line)+'" '
+    +(S.kLocked?'':'stroke-dasharray="'+dash_guide+'" ')+'opacity="'+(S.kLocked?1:0.8)+'"/>';
+  }
+
+  // Width indicator — use frozen y and x positions when locked
+  if (wVisible && kVisible) {
+  var wXcDraw = lineX(wBxDraw, kMYDraw);
+  var kXcDraw = lineX(kBxDraw, kMYDraw);
+  u+='<line x1="'+wXcDraw+'" y1="'+kMYDraw+'" x2="'+kXcDraw+'" y2="'+kMYDraw
+    +'" stroke="white" stroke-width="'+sw_width+'" stroke-dasharray="'+dash_w+'" opacity="0.5"/>';
+  }
+
+  // Helper: counter-scaled group at a point
+  // transform="translate(x,y) scale(isc)" keeps visual size constant — sc itself is computed above, before the guard
+
+  // Vanishing point marker moved to its OWN group (g-vp-marker, set below,
+  // outside 'u') so it stays fully visible even when g-ui is hidden during
+  // spoke picking — the horizon point is the one thing that should never
+  // disappear, since it's the reference every edge line and spoke depends on.
+
+  // Building edge handle
+  if (wVisible) {
+  var wExit = (S.wLocked && S.wLockedExit) ? S.wLockedExit : p0;
+  if(S.wLocked) {
+    u+='<g transform="translate('+wExit.x.toFixed(1)+','+wExit.y.toFixed(1)+') scale('+sc+')">'
+      +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="#39ff14" stroke-width="3.5" stroke-linecap="round"/>'
+      +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="#39ff14" stroke-width="3.5" stroke-linecap="round"/>'
+      +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
+      +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
+      +'</g>';
+    var wXzDraw = lineX(wBxDraw, wZYDraw);
+    u+='<g transform="translate('+wXzDraw+','+wZYDraw+') scale('+sc+')" opacity="0.4" fill="#39ff14">'
+      +'<circle r="24" fill="inherit" stroke="white" stroke-width="2"/>'
+      +lockIcon(true)+'</g>';
+  } else {
+    u+='<g transform="translate('+wXz+','+S.wZY+') scale('+sc+')" fill="#39ff14">'
+      +'<circle r="24" fill="inherit" stroke="white" stroke-width="3"/>'
+      +lockIcon(false)
+      +'<rect x="'+wLX+'" y="-16" width="'+wLW+'" height="32" rx="16" fill="#39ff14"/>'
+      +'<text x="'+(wLX+wLW/2)+'" y="6" font-size="14" font-weight="700" fill="#0c1220" text-anchor="middle">Building edge</text>'
+      +'</g>';
+  }
+  }
+
+  // Kerb edge handle
+  if (kVisible) {
+  var kExit = (S.kLocked && S.kLockedExit) ? S.kLockedExit : p1;
+  if(S.kLocked) {
+    u+='<g transform="translate('+kExit.x.toFixed(1)+','+kExit.y.toFixed(1)+') scale('+sc+')">'
+      +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="#ff10f0" stroke-width="3.5" stroke-linecap="round"/>'
+      +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="#ff10f0" stroke-width="3.5" stroke-linecap="round"/>'
+      +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
+      +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
+      +'</g>';
+    u+='<g transform="translate('+kXm+','+S.kMY+') scale('+sc+')" opacity="0.4" fill="#ff10f0">'
+      +'<circle r="24" fill="inherit" stroke="white" stroke-width="2"/>'
+      +lockIcon(true)+'</g>';
+  } else {
+    u+='<g transform="translate('+kXm+','+S.kMY+') scale('+sc+')" fill="#ff10f0">'
+      +'<circle r="24" fill="inherit" stroke="white" stroke-width="3"/>'
+      +lockIcon(false)
+      +'<rect x="'+kLX+'" y="-16" width="'+kLW+'" height="32" rx="16" fill="#ff10f0"/>'
+      +'<text x="'+(kLX+kLW/2)+'" y="6" font-size="14" font-weight="700" fill="#0c1220" text-anchor="middle">Kerb edge</text>'
+      +'</g>';
+  }
+  }
+
+  // ── Property line handle (purple) — only when active ──
+  if (S.pActive) {
+    // Use frozen values when locked
+    var pBxDraw = (S.pLocked && S.pLockedBx != null) ? S.pLockedBx : S.pBx;
+    var pZYDraw = (S.pLocked && S.pLockedZY != null) ? S.pLockedZY : S.pZY;
+    var pp0     = (S.pLocked && S.pLockedExit) ? S.pLockedExit : exitPoint(pBxDraw);
+    var pXz2    = lineX(pBxDraw, pZYDraw);
+    var pLW     = 120;
+    var pLX     = pBxDraw < wBxDraw ? 32 : -(pLW+32);
+
+    // Guide line from VP to frozen frame exit
+    u+='<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+pp0.x+'" y2="'+pp0.y
+      +'" stroke="#a855f7" stroke-width="'+(S.pLocked?sw_thick:sw_line)+'" '
+      +(S.pLocked?'':'stroke-dasharray="'+dash_guide+'" ')+'opacity="'+(S.pLocked?1:0.8)+'"/>';
+
+    // Offset width indicator — use frozen building edge y when w is locked
+    var pXatW = lineX(pBxDraw, wZYDraw);
+    var wXatW = lineX(wBxDraw, wZYDraw);
+    u+='<line x1="'+pXatW+'" y1="'+wZYDraw+'" x2="'+wXatW+'" y2="'+wZYDraw
+      +'" stroke="#a855f7" stroke-width="'+sw_width+'" stroke-dasharray="'+dash_w+'" opacity="0.6"/>';
+
+    // Handle — locked = X at frozen exit, unlocked = circle with label
+    if (S.pLocked) {
+      u+='<g transform="translate('+pp0.x.toFixed(1)+','+pp0.y.toFixed(1)+') scale('+sc+')">'
+        +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="#a855f7" stroke-width="3.5" stroke-linecap="round"/>'
+        +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="#a855f7" stroke-width="3.5" stroke-linecap="round"/>'
+        +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
+        +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
+        +'</g>';
+      u+='<g transform="translate('+pXz2+','+pZYDraw+') scale('+sc+')" opacity="0.4" fill="#a855f7">'
+        +'<circle r="24" fill="inherit" stroke="white" stroke-width="2"/>'
+        +lockIcon(true)+'</g>';
+    } else {
+      u+='<g transform="translate('+pXz2+','+pZYDraw+') scale('+sc+')" fill="#a855f7">'
+        +'<circle r="24" fill="inherit" stroke="white" stroke-width="3"/>'
+        +lockIcon(false)
+        +'<rect x="'+pLX+'" y="-16" width="'+pLW+'" height="32" rx="16" fill="#a855f7"/>'
+        +'<text x="'+(pLX+pLW/2)+'" y="6" font-size="14" font-weight="700" fill="white" text-anchor="middle">Property line</text>'
+        +'</g>';
+    }
+
+    // Update offset badge
+    var offMM = offsetMM();
+    var obadge = document.getElementById('offset-badge');
+    var oval   = document.getElementById('offset-val');
+    if (obadge && oval && offMM !== null) {
+      obadge.style.display = 'block';
+      oval.textContent = offMM;
+    }
+  } else {
+    var obadge2 = document.getElementById('offset-badge');
+    if (obadge2) obadge2.style.display = 'none';
+  }
+  } // end !S.aMode guard
+
+  // ── A4 calibration points (Method 2) — connects taps as a rectangle outline in tap order (TL→TR→BR→BL→close), so a mis-tap shows up as a visibly crossed shape ──
+  if (S.aMode && S.aPts.length) {
+    var n = S.aPts.length;
+    for (var ai = 1; ai < n; ai++) {
+      u+='<line x1="'+S.aPts[ai-1].x+'" y1="'+S.aPts[ai-1].y+'" x2="'+S.aPts[ai].x+'" y2="'+S.aPts[ai].y
+        +'" stroke="#e879f9" stroke-width="'+sw_width+'" stroke-dasharray="'+dash_w+'"/>';
+    }
+    if (n === 4) {
+      u+='<line x1="'+S.aPts[3].x+'" y1="'+S.aPts[3].y+'" x2="'+S.aPts[0].x+'" y2="'+S.aPts[0].y
+        +'" stroke="#e879f9" stroke-width="'+sw_width+'" stroke-dasharray="'+dash_w+'"/>';
+    }
+    S.aPts.forEach(function(pt, idx){
+      u+='<g transform="translate('+pt.x.toFixed(1)+','+pt.y.toFixed(1)+') scale('+sc+')">'
+        +'<circle r="14" fill="#e879f9" stroke="white" stroke-width="2.5"/>'
+        +'<text x="0" y="5" font-size="14" font-weight="800" fill="#0c1220" text-anchor="middle">'+(idx+1)+'</text>'
+        +'</g>';
+    });
+  }
+
+  document.getElementById('g-ui').innerHTML=u;
+  document.getElementById('g-ui').style.opacity='1';
+
+  // Spoke picker overlay — candidate lines radiating from the locked
+  // horizon point; tapping the one nearest the real edge sets it (see
+  // handleSpokeTap). The main view only shows the coarse 500mm-spaced
+  // spokes to stay readable — full 100mm precision only appears inside the
+  // magnifier (see showMagnifier), where there's room to actually use it.
+  var spokesEl = document.getElementById('g-spokes');
+  if (pickingActive) {
+    var thickW = (3*isc).toFixed(2), hitW = (28*isc).toFixed(2);
+    var fontSz = (11*isc).toFixed(2);
+    var sp = generateSpokes(SPOKE_THICK_MM).map(function(s) {
+      var line = '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+s.exit.x+'" y2="'+s.exit.y
+           + '" stroke="transparent" stroke-width="'+hitW+'"/>'
+           + '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+s.exit.x+'" y2="'+s.exit.y
+           + '" stroke="white" stroke-opacity="0.36" stroke-width="'+thickW+'" pointer-events="none"/>';
+      var mLabel = (s.mm/1000).toFixed(s.mm % 1000 === 0 ? 0 : 1) + 'm';
+      var label = '<text x="'+s.exit.x+'" y="'+(s.exit.y - 6*isc)+'" font-size="'+fontSz+'" font-weight="700" fill="white" fill-opacity="0.33" text-anchor="middle" pointer-events="none">'+mLabel+'</text>';
+      return line + label;
+    }).join('');
+    spokesEl.innerHTML = sp;
+  } else {
+    spokesEl.innerHTML = '';
+  }
+
+  // VP marker — own group, always full opacity, drawn every redraw() so it
+  // never gets hidden along with g-ui while spoke-picking.
+  var vpEl = document.getElementById('g-vp-marker');
+  if (S.vp.locked) {
+    vpEl.innerHTML = '<g transform="translate('+S.vp.x+','+S.vp.y+') scale('+sc+')">'
+      +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>'
+      +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>'
+      +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
+      +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
+      +'</g>';
+  } else {
+    vpEl.innerHTML = '<g transform="translate('+S.vp.x+','+S.vp.y+') scale('+sc+')" opacity="0.85">'
+      +'<circle r="22" fill="#38bdf8" stroke="white" stroke-width="2.5"/>'
+      +'</g>';
+  }
+
+  updateEdgeModeToggle();
+}
+
+// ─── PROPERTY LINE TOGGLE ─────────────────────────────────────────────────────
+function togglePropertyLine() {
+  S.pActive = !S.pActive;
+  if (S.pActive) {
+    // Initialise position: same y as building edge, offset to the outside
+    S.pZY = S.wZY;
+    // Place it on the opposite side of the building edge from the kerb
+    var offset = (S.wBx > S.kBx) ? 80 : -80; // 80px away from building edge
+    S.pBx = clampBx(S.wBx + offset, S.pZY);
+    S.pLocked = false; S.pLockedExit = null;
+  }
+  // Update knob visual
+  var btn = document.getElementById('prop-knob-btn');
+  if (btn) {
+    btn.style.background  = S.pActive ? 'rgba(168,85,247,0.55)' : 'rgba(168,85,247,0.18)';
+    btn.style.border      = S.pActive ? '2px solid #a855f7'     : '2px dashed rgba(168,85,247,0.45)';
+    btn.querySelector('svg').setAttribute('stroke', S.pActive ? 'white' : 'rgba(168,85,247,0.7)');
+  }
+  // Show/hide offset tape measure row
+  var row = document.getElementById('offset-input-row');
+  if (row) row.style.display = S.pActive ? 'flex' : 'none';
+  if (!S.pActive) {
+    var inp = document.getElementById('manual-offset-mm');
+    if (inp) inp.value = '';
+    var ob = document.getElementById('offset-badge');
+    if (ob) ob.style.display = 'none';
+  }
+  redraw();
+}
+
+// ─── SWAP / NUDGE ──────────────────────────────────────────────────────────────
+function swap() {
+  var t=S.wBx;S.wBx=S.kBx;S.kBx=t;
+  var ty=S.wZY;S.wZY=S.kMY;S.kMY=ty;
+  redraw();
+}
+function nudgeVP(dx, dy) {
+  if (S.vp.locked) return;
+  S.vp.x = Math.max(FENCE, Math.min(S.W-FENCE, S.vp.x + dx));
+  S.vp.y = Math.max(FENCE, Math.min(S.H*0.6,   S.vp.y + dy));
+  redraw();
+}
+function toggleLockW() {
+  S.wLocked = !S.wLocked;
+  if (S.wLocked) {
+    var ep = exitPoint(S.wBx);
+    S.wLockedExit = {x:ep.x, y:ep.y};
+    S.wLockedBx = S.wBx; S.wLockedZY = S.wZY;
+  } else {
+    S.wLockedExit = null; S.wLockedBx = null;
+  }
+  redraw(); updateLockBtns();
+}
+function toggleLockK() {
+  S.kLocked = !S.kLocked;
+  if (S.kLocked) {
+    var ep2 = exitPoint(S.kBx);
+    S.kLockedExit = {x:ep2.x, y:ep2.y};
+    S.kLockedBx = S.kBx; S.kLockedMY = S.kMY;
+  } else {
+    S.kLockedExit = null; S.kLockedBx = null;
+  }
+  redraw(); updateLockBtns();
+}
+function updateLockBtns() {
+  var wb=document.getElementById('lock-w-btn');
+  var kb=document.getElementById('lock-k-btn');
+  if(!wb||!kb) return;
+  // Building edge button
+  if(S.wLocked) {
+    wb.style.background='rgba(245,158,11,0.15)';
+    wb.style.borderColor='#39ff14';
+    document.getElementById('lock-w-label').textContent='Unlock Building Edge';
+    document.getElementById('lock-w-icon').innerHTML=
+      '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0"/>';
+  } else {
+    wb.style.background='var(--surface)';
+    wb.style.borderColor='#39ff1433';
+    document.getElementById('lock-w-label').textContent='Lock Building Edge';
+    document.getElementById('lock-w-icon').innerHTML=
+      '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
+  }
+  // Kerb edge button
+  if(S.kLocked) {
+    kb.style.background='rgba(45,212,191,0.12)';
+    kb.style.borderColor='#ff10f0';
+    document.getElementById('lock-k-label').textContent='Unlock Kerb Edge';
+    document.getElementById('lock-k-icon').innerHTML=
+      '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0"/>';
+  } else {
+    kb.style.background='var(--surface)';
+    kb.style.borderColor='#ff10f033';
+    document.getElementById('lock-k-label').textContent='Lock Kerb Edge';
+    document.getElementById('lock-k-icon').innerHTML=
+      '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
+  }
+}
+
+// ─── MATERIALS ─────────────────────────────────────────────────────────────────
+function toggleMat(id) {
+  var el=document.getElementById('mat-'+id);
+  if(S.selMats.has(id)){S.selMats.delete(id);el.classList.remove('sel');}
+  else                 {S.selMats.add(id);   el.classList.add('sel');   }
+}
+
+// ─── GRADE ─────────────────────────────────────────────────────────────────────
+// ─── MANUAL MEASUREMENT DIFF ───────────────────────────────────────────────────
+function updateDiff() {
+  var manual = parseInt(document.getElementById('manual-mm').value);
+  var calc   = widthMM();
+  var badge  = document.getElementById('diff-badge');
+  if (!manual || !calc) { badge.style.display = 'none'; return; }
+  var diff    = manual - calc;
+  var pct     = Math.round(Math.abs(diff) / manual * 100);
+  var over    = diff > 0;
+  badge.style.display   = 'inline-block';
+  badge.style.background = pct <= 5  ? 'rgba(34,197,94,0.15)'  :
+                            pct <= 15 ? 'rgba(253,211,77,0.15)' :
+                                        'rgba(239,68,68,0.15)';
+  badge.style.color      = pct <= 5  ? 'var(--success)'  :
+                            pct <= 15 ? 'var(--warn)'     :
+                                        'var(--danger)';
+  badge.style.border     = '1px solid ' + (pct <= 5 ? 'rgba(34,197,94,0.3)' :
+                            pct <= 15 ? 'rgba(253,211,77,0.3)' : 'rgba(239,68,68,0.3)');
+  badge.textContent = (over ? '+' : '') + diff + 'mm (' + pct + '%)';
+}
+
+function grade(mm) {
+  if(mm<900)  return{l:'narrow',    c:'#fca5a5'};
+  if(mm<1800) return{l:'marginal',  c:'#fcd34d'};
+  return           {l:'accessible',c:'#86efac'};
+}
+
+// ─── CAPTURE ANNOTATED IMAGE ───────────────────────────────────────────────────
+function captureAnnotated() {
+  return new Promise(function(resolve) {
+    if(!S.rawImgB64){resolve(null);return;}
+    var canvas=document.createElement('canvas');
+    canvas.width=S.W; canvas.height=S.H;
+    var ctx=canvas.getContext('2d');
+    var bgImg=new Image();
+    bgImg.onload=function() {
+      ctx.drawImage(bgImg,0,0,S.W,S.H);
+      // Render SVG overlay without background image
+      var svgEl=document.getElementById('svg').cloneNode(true);
+      var si=svgEl.querySelector('#simg');
+      si.setAttribute('href','');
+      si.removeAttribute('href');
+      var svgStr=new XMLSerializer().serializeToString(svgEl);
+      var blob=new Blob([svgStr],{type:'image/svg+xml;charset=utf-8'});
+      var url=URL.createObjectURL(blob);
+      var ov=new Image();
+      ov.onload=function(){
+        ctx.drawImage(ov,0,0,S.W,S.H);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg',0.88));
+      };
+      ov.onerror=function(){resolve(canvas.toDataURL('image/jpeg',0.88));};
+      ov.src=url;
+    };
+    bgImg.onerror=function(){resolve(null);};
+    bgImg.src=S.rawImgB64;
+  });
+}
+
+// ─── SUBMIT ────────────────────────────────────────────────────────────────────
+async function submitRecord() {
+  if(!S.imgLoaded){showToast('Upload a photo first','error');return;}
+  var mm=widthMM();
+  if(!mm){showToast('Position the lines on the photo first','error');return;}
+
+  var btn=document.getElementById('btn-submit');
+  btn.disabled=true;
+  setStatus('Saving…','');
+
+  var g=grade(mm);
+  var now=new Date();
+  var t=now.toLocaleTimeString();
+  var dateStr=now.toISOString().slice(0,10);
+  var id=S.recs.length+1;
+  var sd=S.wBx>S.kBx?'R':'L';
+  var mats=Array.from(S.selMats).join(', ')||'—';
+  var imgName='fp_'+dateStr+'_'+U.name.replace(/\s+/g,'_')+'_'+id;
+
+  var annotatedB64=null;
+  try{annotatedB64=await captureAnnotated();}catch(ex){}
+
+  var manualMMEl      = document.getElementById('manual-mm'); // removed from UI — tape measure is now absorbed into calibration, not entered per-photo
+  var manualMM       = manualMMEl ? (parseInt(manualMMEl.value) || null) : null;
+  var manualOffsetMM = S.pActive ? (parseInt(document.getElementById('manual-offset-mm').value) || null) : null;
+  var calcOffsetMM   = S.pActive ? offsetMM() : null;
+  var edgeType       = S.pActive ? 'Building Offset' : 'Property Edge';
+  var rec={
+    id, side:sd, mm, manualMM, grade:g.l, material:mats,
+    edgeType, calcOffsetMM, manualOffsetMM,
+    lat:S.lat||'', lng:S.lng||'',
+    time:now.toISOString(), surveyor:U.name,
+    phone:U.phone, model:U.model
+  };
+
+  if (APPS_SCRIPT_URL) {
+    // ── Step 1: Log row (small payload, always reliable) ──
+    setStatus('Saving to Sheets…', '');
+    var rowOk = false;
+    if (!navigator.onLine) {
+      // No point even trying — queue immediately instead of waiting out a
+      // guaranteed-to-fail request (saves battery and gives instant feedback
+      // in the field rather than a spinner that goes nowhere). Images are
+      // compressed NOW, before queuing — storing full-resolution photos in
+      // localStorage would blow through its quota after just a few records.
+      var qRawC = S.rawImgB64 ? await compressImage(S.rawImgB64, 800, 0.82) : null;
+      var qAnnC = annotatedB64 ? await compressImage(annotatedB64, 800, 0.82) : null;
+      queuePendingRecord({ rec: rec, rawC: qRawC, annC: qAnnC, imgName: imgName });
+      setStatus('No signal — saved on device, will sync automatically ✓', 'ok');
+      rowOk = 'queued';
+    } else {
+    try {
+      await postToScript({ action: 'logRow', row: rec });
+      rowOk = true;
+      setStatus('Row saved ✓ — uploading images…', 'ok');
+    } catch(err) {
+      // Network blip mid-submission — queue rather than lose the record.
+      var qRawC2 = S.rawImgB64 ? await compressImage(S.rawImgB64, 800, 0.82) : null;
+      var qAnnC2 = annotatedB64 ? await compressImage(annotatedB64, 800, 0.82) : null;
+      queuePendingRecord({ rec: rec, rawC: qRawC2, annC: qAnnC2, imgName: imgName });
+      setStatus('Connection issue — saved on device, will sync automatically ✓', 'ok');
+      rowOk = 'queued';
+    }
+    }
+
+    // ── Step 2: Upload images to Drive via Render proxy ──
+    // (skipped entirely when queued — the queue's own compressed copies
+    // will upload alongside the row once flushQueue() succeeds)
+    if (rowOk === true) {
+      var rawSnap = S.rawImgB64, annSnap = annotatedB64;
+      ;(async function() {
+        try {
+          var rawC = rawSnap ? await compressImage(rawSnap, 800, 0.82) : null;
+          var annC = annSnap ? await compressImage(annSnap, 800, 0.82) : null;
+          var uploaded = 0;
+
+          if (gAccessToken) {
+            // Direct Drive upload via Google OAuth (primary)
+            setStatus('Row saved ✓ — uploading to Drive…', 'ok');
+            if (rawC) { await uploadImageToDrive(imgName+'_raw.jpg', rawC.split(',')[1]); uploaded++; }
+            if (annC) { await uploadImageToDrive(imgName+'_annotated.jpg', annC.split(',')[1]); uploaded++; }
+          } else if (IMAGE_SERVER_URL) {
+            // Proxy server fallback
+            setStatus('Row saved ✓ — uploading via server…', 'ok');
+            if (rawC) { await uploadImageToServer(IMAGE_SERVER_URL, imgName+'_raw.jpg', rawC.split(',')[1]); uploaded++; }
+            if (annC) { await uploadImageToServer(IMAGE_SERVER_URL, imgName+'_annotated.jpg', annC.split(',')[1]); uploaded++; }
+          } else {
+            showDownloadBanner(rawSnap, annSnap, imgName);
+            setStatus('Row saved ✓ — sign in with Google in ⚙ Settings to auto-upload images', '');
+            return;
+          }
+
+          setStatus('Saved ✓ — ' + uploaded + ' image(s) uploaded to Drive', 'ok');
+          hideDownloadBanner();
+        } catch(imgErr) {
+          setStatus('Row saved ✓ — image upload failed: ' + imgErr.message, 'err');
+          showDownloadBanner(rawSnap, annSnap, imgName);
+        }
+      })();
+    }
+  } else {
+    setStatus('Saved locally — add Apps Script URL in ⚙ Settings to sync', '');
+  }
+
+  // Update records table
+  S.recs.push(rec);
+  document.getElementById('rec-body').innerHTML+=
+    '<tr><td>'+id+'</td><td>'+sd+'</td>'
+    +'<td class="hi">'+mm+'</td>'
+    +'<td style="font-size:10px;">'+mats+'</td>'
+    +'<td style="color:'+g.c+'">'+g.l+'</td>'
+    +'<td style="color:#475569">'+t+'</td></tr>';
+  document.getElementById('recsec').style.display='block';
+
+  showToast('Submitted!','success');
+  setTimeout(function(){
+    resetForNext();
+    btn.disabled=false;
+  },1400);
+}
+
+// ─── OFFLINE SYNC QUEUE ───────────────────────────────────────────────────────
+// Field surveys happen in low/no-signal spots. Instead of a failed submit
+// just showing an error and hoping the surveyor remembers to redo it, every
+// record is written to localStorage FIRST — so it survives even if the tab
+// closes or the phone reboots — then synced in the background the moment
+// network is available. Row data (small, critical) and images (larger) are
+// tracked separately so a data cap or storage limit never costs a row.
+var QUEUE_KEY = 'fp_pending_queue';
+
+function loadQueue() {
+  try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); }
+  catch (e) { return []; }
+}
+function saveQueue(q) {
+  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); return true; }
+  catch (e) {
+    // Storage quota hit (many queued photos on a low-end phone). Drop image
+    // data from the OLDEST queued items first — row data always survives,
+    // since it's what actually matters for the sheet; images can be
+    // re-shot or re-uploaded later if truly lost.
+    for (var i = 0; i < q.length; i++) {
+      if (q[i].rawC || q[i].annC) {
+        q[i].rawC = null; q[i].annC = null; q[i].imagesDropped = true;
+        try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); return true; } catch (e2) { continue; }
+      }
+    }
+    return false;
+  }
+}
+function queuePendingRecord(item) {
+  var q = loadQueue();
+  item.queuedAt = new Date().toISOString();
+  item.attempts = 0;
+  q.push(item);
+  saveQueue(q);
+  updateQueueBadge();
+}
+function updateQueueBadge() {
+  var q = loadQueue();
+  var el = document.getElementById('queue-badge');
+  if (!el) return;
+  if (q.length) {
+    el.style.display = 'flex';
+    el.textContent = q.length + ' pending sync';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+var _flushing = false;
+async function flushQueue() {
+  if (_flushing) return; // don't run two flushes concurrently
+  if (!navigator.onLine) return;
+  if (!APPS_SCRIPT_URL) return;
+  var q = loadQueue();
+  if (!q.length) return;
+  _flushing = true;
+  try {
+    var remaining = [];
+    for (var i = 0; i < q.length; i++) {
+      var item = q[i];
+      item.attempts = (item.attempts || 0) + 1;
+      try {
+        await postToScript({ action: 'logRow', row: item.rec });
+        // Row synced — now best-effort the images; a failed image upload
+        // does NOT re-queue the row (that would create a duplicate row on
+        // next flush), it just drops the images silently. Rare in practice
+        // since row + image failures usually share the same root cause
+        // (no network), so if the row just succeeded, images likely will too.
+        try {
+          if (gAccessToken) {
+            if (item.rawC) await uploadImageToDrive(item.imgName + '_raw.jpg', item.rawC.split(',')[1]);
+            if (item.annC) await uploadImageToDrive(item.imgName + '_annotated.jpg', item.annC.split(',')[1]);
+          } else if (IMAGE_SERVER_URL) {
+            if (item.rawC) await uploadImageToServer(IMAGE_SERVER_URL, item.imgName + '_raw.jpg', item.rawC.split(',')[1]);
+            if (item.annC) await uploadImageToServer(IMAGE_SERVER_URL, item.imgName + '_annotated.jpg', item.annC.split(',')[1]);
+          }
+        } catch (imgErr) { /* row already saved; images best-effort only */ }
+        // synced — drop from queue
+      } catch (err) {
+        if (item.attempts < 30) remaining.push(item); // still offline/flaky — keep trying
+        // else: give up after 30 attempts (would only happen if the row
+        // itself is malformed in some permanent way) — surfaced via badge
+        // going quiet without the count decreasing, worth checking manually
+      }
+    }
+    saveQueue(remaining);
+    updateQueueBadge();
+  } finally {
+    _flushing = false;
+  }
+}
+window.addEventListener('online', flushQueue);
+setInterval(function() { if (navigator.onLine) flushQueue(); }, 20000);
+
+
+function compressImage(dataUrl, maxPx, quality) {
+  return new Promise(function(resolve) {
+    if (!dataUrl) { resolve(null); return; }
+    var img = new Image();
+    img.onload = function() {
+      var w = img.width, h = img.height;
+      if (w > maxPx || h > maxPx) {
+        if (w > h) { h = Math.round(h * maxPx / w); w = maxPx; }
+        else       { w = Math.round(w * maxPx / h); h = maxPx; }
+      }
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(c.toDataURL('image/jpeg', quality || 0.80));
+    };
+    img.onerror = function() { resolve(dataUrl); };
+    img.src = dataUrl;
+  });
+}
+
+// ─── APPS SCRIPT COMMUNICATION ────────────────────────────────────────────────
+// Must use text/plain — application/json triggers a CORS preflight that
+// Apps Script doesn't handle, so the POST would never reach doPost().
+function postToScript(payload) {
+  return fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    redirect: 'follow'
+  })
+  .then(function(r) { return r.text(); })
+  .then(function(text) {
+    try {
+      var data = JSON.parse(text);
+      if (data && data.ok === false) throw new Error(data.error || 'Script error');
+      return data || { ok: true };
+    } catch(e) {
+      // A non-JSON response (e.g. redirect HTML) still means the POST reached the script
+      if (text && text.length > 0) return { ok: true };
+      throw e;
+    }
+  });
+}
+
+function resetForNext() {
+  document.getElementById('svg').style.display         ='none';
+  document.getElementById('empty').style.display        ='flex';
+  document.getElementById('img-actions').style.display  ='none';
+  document.getElementById('ovr').style.display          ='none';
+  document.getElementById('hint').style.display         ='none';
+  document.getElementById('w-val').textContent          ='—';
+  S.imgLoaded=false; S.rawImgB64=null;
+  var mi=document.getElementById('manual-mm'); if(mi){mi.value='';}
+  var db=document.getElementById('diff-badge'); if(db){db.style.display='none';}
+  // Reset property line
+  S.pActive=false; S.pLocked=false; S.pLockedExit=null; S.pLockedBx=null; S.pLockedZY=null;
+  var pk=document.getElementById('prop-knob'); if(pk){pk.style.display='none';}
+  var pc=document.getElementById('pan-controls'); if(pc){pc.style.display='none';}
+  var pkb=document.getElementById('prop-knob-btn');
+  if(pkb){pkb.style.background='rgba(168,85,247,0.18)';pkb.style.border='2px dashed rgba(168,85,247,0.45)';}
+  var oir=document.getElementById('offset-input-row'); if(oir){oir.style.display='none';}
+  var oif=document.getElementById('manual-offset-mm'); if(oif){oif.value='';}
+  var ob=document.getElementById('offset-badge'); if(ob){ob.style.display='none';}
+  S.selMats.clear();
+  ['paver','cement','mud'].forEach(function(m){
+    document.getElementById('mat-'+m).classList.remove('sel');
+  });
+  // Zero/kerb locks reset; VP lock PRESERVED
+  S.wLocked=false; S.kLocked=false; S.wLockedExit=null; S.kLockedExit=null;
+  updateLockBtns();
+  setStatus('','');
+  refreshGeo();
+}
+
+// ─── CALIBRATION ───────────────────────────────────────────────────────────────
+// Shows/hides the measurement-view sections vs. the calibration panel — the
+// photo (.vwrap) above is never touched by either, so it stays visible and
+// fixed throughout; only the section below it swaps.
+function showMeasurementSections() {
+  document.getElementById('ftr-el').style.display = 'flex';
+  document.getElementById('mat-sec-el').style.display = 'block';
+  document.getElementById('submit-sec-el').style.display = 'block';
+  document.getElementById('cal-status-box').style.display = 'block';
+  document.getElementById('cal-panel').style.display = 'none';
+  if (S.imgLoaded) redraw();
+}
+function hideMeasurementSections() {
+  document.getElementById('ftr-el').style.display = 'none';
+  document.getElementById('mat-sec-el').style.display = 'none';
+  document.getElementById('submit-sec-el').style.display = 'none';
+  document.getElementById('cal-status-box').style.display = 'none';
+}
+
+function openCalModal() {
+  hideMeasurementSections();
+  document.getElementById('cal-panel').style.display = 'block';
+  document.getElementById('cal-phone-lbl').textContent = U.model;
+  document.getElementById('cal-scale-lbl').textContent = S.scaleFactor.toFixed(3)+'×';
+  document.getElementById('cal-eyeh-lbl').textContent  = S.eyeH+' mm';
+  document.getElementById('cal-ref-input').value       = '';
+  chooseCalMethod(0);
+  if (S.imgLoaded) redraw();
+}
+// Returns to the measurement view. Kept the old name (closeCalModal) as an
+// alias too, since it's referenced from a couple of older call sites and
+// behaves identically now that calibration is an in-page panel rather than
+// a modal overlay.
+function backToMeasurement() {
+  showMeasurementSections();
+}
+function closeCalModal() { backToMeasurement(); }
+// Logs the current eyeH/scaleFactor for this surveyor to a 'Calibration' tab
+// in the same sheet (via a new Apps Script action — see apps_script_additions.gs)
+// so the Measurements-processing pipeline can look up a surveyor's scale by
+// email, from any device, without needing their phone's localStorage.
+// The active scaleFactor is the method the user has SELECTED in the
+// dropdown (no more silent averaging of Method 1 + Method 2 — the batch
+// pipeline keeps them separate for comparison, so the interactive tool
+// should too). If the selected method isn't calibrated yet, falls back to
+// whichever one is; uncalibrated falls back to 1.0.
+function computeActiveScaleFactor() {
+  if (S.calMethodChoice === 'method2' && S.calMethod2) return S.calMethod2;
+  if (S.calMethodChoice === 'method1' && S.calMethod1) return S.calMethod1;
+  return S.calMethod1 || S.calMethod2 || 1.0;
+}
+function setCalMethodChoice(choice) {
+  S.calMethodChoice = choice;
+  localStorage.setItem('fp_calchoice_' + U.model, choice);
+  S.scaleFactor = computeActiveScaleFactor();
+  updateCalBadge();
+  if (S.imgLoaded) redraw();
+}
+// Shared by both methods: persists whichever of S.calMethod1/S.calMethod2 was
+// just set (the other is left untouched), recomputes the active scaleFactor,
+// and shows the result step.
+function saveCalibrationAndShowResult(justCalibrated) {
+  // Auto-select the method that was just calibrated — testing it is the
+  // natural next step, and leaving the dropdown on the OTHER method made a
+  // fresh calibration look wrong (same lines, different number).
+  if (justCalibrated) {
+    S.calMethodChoice = justCalibrated;
+    localStorage.setItem('fp_calchoice_' + U.model, justCalibrated);
+  }
+  S.scaleFactor = computeActiveScaleFactor();
+  localStorage.setItem('fp_cal_' + U.model, JSON.stringify({ method1: S.calMethod1, method2: S.calMethod2 }));
+  updateCalBadge();
+  if (S.imgLoaded) redraw();
+  showCalResult();
+  document.getElementById('btn-cal-hdr').classList.toggle('active', S.scaleFactor !== 1.0);
+  syncCalibrationToSheet();
+}
+// Keyed by EMAIL — the Calibrations tab is one upserted row per
+// surveyor_email (A–G per the agreed spec). The Measurements sheet's
+// suryevor column must therefore also contain emails for batch lookup
+// to match.
+function syncCalibrationToSheet() {
+  if (!APPS_SCRIPT_URL || !U.email) return;
+  postToScript({ action:'logCalibration', row: {
+    surveyor_email: U.email, phone_number: U.phone, height: U.heightCM,
+    phone_model: U.model,
+    method1_calibration: S.calMethod1, method2_calibration: S.calMethod2,
+    time: new Date().toISOString()
+  }}).catch(function() { /* non-fatal — local calibration still applies on this device */ });
+}
+// Writes A–E of the surveyor's Calibrations row at login itself (spec step 1)
+// — F/G are left untouched server-side, so an existing calibration survives.
+function syncLoginToCalibrations() {
+  if (!APPS_SCRIPT_URL || !U.email) return;
+  postToScript({ action:'logLogin', row: {
+    surveyor_email: U.email, phone_number: U.phone, height: U.heightCM,
+    phone_model: U.model, time: new Date().toISOString()
+  }}).catch(function() { /* non-fatal */ });
+}
+
+function doCalibrate() {
+  applyEyeHFromInput();
+  var refMM = parseFloat(document.getElementById('cal-ref-input').value);
+  if (!refMM) { showToast('Enter the known width','error'); return; }
+  if (!S.imgLoaded) { showToast('Load image & position lines first','error'); return; }
+  var raw = widthMMRaw();
+  if (!(raw > 0)) { showToast('Could not compute a width — check the lines are positioned','error'); return; }
+  S.calMethod1 = refMM / raw;
+  saveCalibrationAndShowResult('method1');
+}
+var CAL_STEP_IDS = ['cal-step-choose','cal-step-method1','cal-step-method2','cal-step-a4tap','cal-step-result'];
+function hideAllCalSteps() {
+  CAL_STEP_IDS.forEach(function(id) { document.getElementById(id).style.display = 'none'; });
+}
+function showCalResult() {
+  hideAllCalSteps();
+  document.getElementById('cal-step-result').style.display = 'block';
+  document.getElementById('cal-result-scale').textContent = S.scaleFactor.toFixed(3)+'×';
+  var detail = document.getElementById('cal-result-detail');
+  if (S.calMethod1 && S.calMethod2) {
+    detail.textContent = 'On file — Method 1: ' + S.calMethod1.toFixed(3) + '×, Method 2: ' + S.calMethod2.toFixed(3) + '× (choose which to apply from the dropdown on the main screen)';
+    detail.style.display = 'block';
+  } else if (S.calMethod1) {
+    detail.textContent = 'From Method 1 only — add Method 2 too for a more robust average';
+    detail.style.display = 'block';
+  } else if (S.calMethod2) {
+    detail.textContent = 'From Method 2 only — add Method 1 too for a more robust average';
+    detail.style.display = 'block';
+  } else {
+    detail.style.display = 'none';
+  }
+}
+function resetCal() {
+  if(!confirm('Reset calibration for '+U.model+'?')) return;
+  S.calMethod1 = null;
+  S.calMethod2 = null;
+  S.scaleFactor = 1.0;
+  localStorage.removeItem('fp_cal_'+U.model);
+  updateCalBadge();
+  if(S.imgLoaded) redraw();
+  backToMeasurement();
+  showToast('Calibration reset','info');
+  document.getElementById('btn-cal-hdr').classList.remove('active');
+}
+function updateCalBadge() {
+  var calibrated = !!(S.calMethod1 || S.calMethod2);
+  var un = document.getElementById('cal-status-uncalibrated');
+  var cal = document.getElementById('cal-status-calibrated');
+  if (un)  un.style.display  = calibrated ? 'none' : 'flex';
+  if (cal) cal.style.display = calibrated ? 'flex' : 'none';
+  var sel = document.getElementById('cal-method-select');
+  if (sel) {
+    sel.options[0].disabled = !S.calMethod1;
+    sel.options[1].disabled = !S.calMethod2;
+    sel.options[0].textContent = 'Method 1' + (S.calMethod1 ? '' : ' (not set)');
+    sel.options[1].textContent = 'Method 2' + (S.calMethod2 ? '' : ' (not set)');
+    // If the stored choice points at a method that isn't calibrated, snap to the one that is
+    if (S.calMethodChoice === 'method1' && !S.calMethod1 && S.calMethod2) S.calMethodChoice = 'method2';
+    if (S.calMethodChoice === 'method2' && !S.calMethod2 && S.calMethod1) S.calMethodChoice = 'method1';
+    sel.value = S.calMethodChoice || (S.calMethod1 ? 'method1' : 'method2');
+  }
+  var scaleEl = document.getElementById('cal-status-scale');
+  if (scaleEl) scaleEl.textContent = S.scaleFactor.toFixed(2)+'×';
+}
+
+// ─── CAMERA HEIGHT FROM PERSON'S HEIGHT ───────────────────────────────────────
+// Camera height = person's height minus 15cm. Computed fresh from height at
+// every login (not cached per phone-model) — see startMain(). Method 1 or
+// Method 2 calibration still does the real scale correction afterward.
+var CAMERA_HEIGHT_OFFSET_CM = 15;
+function computeEyeHFromHeightCM(heightCM) {
+  return Math.round((heightCM - CAMERA_HEIGHT_OFFSET_CM) * 10);
+}
+// Upserts whichever fields are passed to the 'Surveyors' tab by email (see
+// apps_script_additions.gs) — name/phone/heightCM from login — so a
+// surveyor's profile is remembered across devices/sessions instead of being
+// re-typed every time. Fields not passed are left as-is on the sheet (the
+// backend only overwrites what's actually provided).
+function syncSurveyorProfile(fields) {
+  if (!APPS_SCRIPT_URL || !U.email) return;
+  var payload = Object.assign({ action:'logHeight', surveyor: U.email }, fields);
+  postToScript(payload).catch(function() { /* non-fatal — local value still applies on this device */ });
+}
+// Looks up a previously-synced height for this email (e.g. on an existing
+// cached session from before height was required at login) and fills it in,
+// including recomputing eyeH from it, if this device doesn't have one yet.
+function fetchHeightIfMissing() {
+  if (U.heightCM || !APPS_SCRIPT_URL || !U.email) return;
+  postToScript({ action:'getHeight', surveyor: U.email })
+    .then(function(d) {
+      if (d && d.heightCM) {
+        U.heightCM = d.heightCM;
+        U.eyeH = computeEyeHFromHeightCM(d.heightCM);
+        S.eyeH = U.eyeH;
+        localStorage.setItem('fp_user', JSON.stringify(U));
+      }
+    })
+    .catch(function() { /* non-fatal */ });
+}
+// eyeH is set once at login (from height) and used as-is by both calibration
+// methods — there's no per-calibration eyeH input to read anymore, so this
+// is just a thin accessor kept so doCalibrate()/startA4Mode() didn't need editing individually.
+function applyEyeHFromInput() {
+  return S.eyeH;
+}
+// Switches which calibration-panel step is shown. 0 = back to the chooser,
+// 1 = known-width fields, 2 = the A4 instructions + Start Marking step.
+function chooseCalMethod(n) {
+  hideAllCalSteps();
+  if (n === 1) document.getElementById('cal-step-method1').style.display = 'block';
+  else if (n === 2) { document.getElementById('cal-step-method2').style.display = 'block'; applyEyeHFromInput(); }
+  else document.getElementById('cal-step-choose').style.display = 'block';
+  if (S.imgLoaded) redraw();
+}
+
+
+// Alternative to typing in a known reference width (Method 1): place a real
+// A4 sheet flat on the ground in the photo, tap its two edges, and let the
+// sheet's standard 210×297mm size calibrate scaleFactor directly. This reuses
+// the exact same underlying math as Method 1 (lineX/toWorldMM against the
+// current vp + eyeH) — it does NOT introduce a second, independent camera
+// model — so the two methods can never disagree with each other, only refine
+// the same scaleFactor.
+//
+// The tap-instructions/edge-choice UI lives in the panel below the photo
+// (cal-step-a4tap), not as an overlay on the photo itself — an earlier
+// on-photo version completely covered the zoom controls, which sat at the
+// same bottom-left corner. Only the small numbered tap markers (rendered in
+// redraw()) appear on the photo now.
+var A4_CORNER_LABELS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
+
+function startA4Mode() {
+  if (!S.imgLoaded) { showToast('Load a photo first','error'); return; }
+  applyEyeHFromInput();
+  S.aMode = true;
+  S.aPts = [];
+  hideAllCalSteps();
+  document.getElementById('cal-step-a4tap').style.display = 'block';
+  updateA4Panel();
+  redraw();
+}
+function cancelA4Mode() {
+  S.aMode = false;
+  S.aPts = [];
+  chooseCalMethod(2);
+  redraw();
+}
+function placeA4Point(p) {
+  if (S.aPts.length >= 4) return; // waiting on Confirm/Redo — ignore stray taps
+  S.aPts.push({ x:p.x, y:p.y });
+  updateA4Panel();
+  redraw();
+}
+function updateA4Panel() {
+  var txt = document.getElementById('a4-panel-text');
+  if (!txt) return;
+  var n = S.aPts.length;
+  if (n < 4) {
+    txt.textContent = 'Tap the ' + A4_CORNER_LABELS[n] + ' corner of the A4 strip in the photo above.';
+  } else {
+    txt.textContent = 'Check the outlined box above — does it sit on the A4 strip\u2019s corners? Adjust nothing here; either confirm, or redo the taps.';
+  }
+  document.querySelectorAll('#a4-panel-progress .a4-dot').forEach(function(dot, i) {
+    dot.style.background = i < n ? '#e879f9' : 'var(--border)';
+  });
+  var confirmRow = document.getElementById('a4-confirm-row');
+  var cancelBtn  = document.getElementById('a4-cancel-btn');
+  if (confirmRow) confirmRow.style.display = n === 4 ? 'flex' : 'none';
+  if (cancelBtn)  cancelBtn.style.display  = n === 4 ? 'none' : 'block';
+}
+function redoA4Taps() {
+  S.aPts = [];
+  updateA4Panel();
+  redraw();
+}
+// Runs when the user CONFIRMS the 4 tapped corners (previously ran
+// automatically on the 4th tap, which whisked the box away before it could
+// even be looked at — no chance to catch a mis-tap).
+function finishA4Tapping() {
+  var result = solveA4Calibration(S.aPts);
+  if (!result) {
+    showToast('Could not calibrate — corners don\'t form a usable rectangle, try again','error');
+    S.aPts = [];
+    updateA4Panel();
+    redraw();
+    return;
+  }
+  S.calMethod2 = result.scaleFactor;
+  S.aMode = false;
+  S.aPts = [];
+  redraw();
+  saveCalibrationAndShowResult('method2');
+}
+
+// ─── EXPORT CSV ────────────────────────────────────────────────────────────────
+function exportCSV() {
+  var rows=['#,Surveyor,Phone,Model,Side,Width (mm),Tape Measure (mm),Material,Grade,Lat,Lng,Timestamp'];
+  S.recs.forEach(function(r){
+    rows.push([r.id,r.surveyor,r.phone,r.model,r.side,r.mm,r.manualMM||'',
+               '"'+r.material+'"',r.grade,r.lat,r.lng,r.time].join(','));
+  });
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));
+  a.download='footpath_widths_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+// ─── PROCESS MEASUREMENTS SHEET ────────────────────────────────────────────────
+// Batch pipeline: for each 'Measurements' row missing footpath_width_by_method1/2,
+// downloads the annotated_image, detects the neon-green (road/kerb edge) and
+// pink (building edge) overlay lines by colour, finds their intersection —
+// which IS the one-point-perspective vanishing point for that photo, since
+// both edges of a straight path converge there — then reuses the exact same
+// toWorldMM() formula the interactive tool uses, with that surveyor's saved
+// eyeH + scaleFactor, to compute the width. Runs entirely in the browser
+// (canvas pixel access) since Apps Script has no image-decoding API for this.
+
+function openProcessModal() {
+  if (ADMIN_EMAIL && (!U.email || U.email.trim().toLowerCase() !== ADMIN_EMAIL.trim().toLowerCase())) {
+    showToast('Process Measurements is restricted', 'error');
+    return;
+  }
+  document.getElementById('process-log').innerHTML = '';
+  document.getElementById('process-modal').style.display = 'flex';
+}
+
+// Colour thresholds — calibrated against real annotated photos (not guessed):
+// the green line samples cluster around RGB(40,165,20), with compressed/
+// anti-aliased pixels commonly down to G≈160, so the floor needed to be
+// lower than a first guess of 170. Pink samples cluster around RGB(220,115,160)
+// peaking near (250,100,170) — that one held up as originally set.
+// Per the legend in the actual images: pink = "edge bordering road" (road/
+// kerb edge), green = "other edge" (building edge) — opposite of what was
+// first assumed, though it doesn't change the computed width either way
+// since we just take the distance between the two lines.
+function isNeonGreen(r,g,b) { return g > 140 && (g - r) > 50 && (g - b) > 50; } // building edge
+function isPinkEdge(r,g,b)  { return r > 170 && b > 130 && (r - g) > 40 && (b - g) > 20; } // road/kerb edge
+
+function driveFileIdFromUrl(url) {
+  if (!url) return null;
+  var m = String(url).match(/[-\w]{20,}/g);
+  if (!m) return null;
+  // Drive file IDs are the longest matching token in the URL
+  return m.sort(function(a,b){ return b.length - a.length; })[0];
+}
+
+// Reads the file via Apps Script (DriveApp), which runs as whichever Google
+// account owns/deployed the script — not the browser's signed-in account.
+// Accepts either a real Drive URL/ID (looked up directly) or a bare
+// filename like photo_2026-08-02_16-51-06.jpg (searched by name inside the
+// Images_for_a4_calibration folder server-side), since the Measurements
+// sheet's annotated_image column holds plain filenames.
+function fetchDriveImageBlob(ref) {
+  var base;
+  if (/drive\.google|docs\.google|googleusercontent/.test(ref)) {
+    var id = driveFileIdFromUrl(ref);
+    if (!id) return Promise.reject(new Error('could not read a Drive file ID from: ' + ref));
+    base = { action: 'getDriveImage', fileId: id };
+  } else {
+    base = { action: 'getDriveImage', fileName: String(ref).trim() };
+  }
+  // Large photos come over in base64 slices (see handleGetDriveImage_) —
+  // request sequentially until the reassembled string reaches `total`.
+  var parts = [], got = 0, mime = 'image/jpeg';
+  window._lastImageFetchDebug = '';
+  function next() {
+    return postToScript(Object.assign({}, base, { offset: got })).then(function(d) {
+      if (!d || typeof d.base64 !== 'string' || !d.base64.length || typeof d.total !== 'number') {
+        throw new Error('Drive read returned no image data' + (d && d.error ? ': ' + d.error : '') + ' — file may be unreadable or the script needs redeploying');
+      }
+      if (got === 0 && d._debugSource) window._lastImageFetchDebug = d._debugSource;
+      parts.push(d.base64);
+      got += d.base64.length;
+      if (d.mimeType) mime = d.mimeType;
+      if (got < d.total) return next();
+      var b64 = parts.join('');
+      var byteChars;
+      try { byteChars = atob(b64); }
+      catch (e) { throw new Error('image data arrived corrupted (' + got + ' of ' + d.total + ' chars) — try re-running'); }
+      var byteArray = new Uint8Array(byteChars.length);
+      for (var i = 0; i < byteChars.length; i++) byteArray[i] = byteChars.charCodeAt(i);
+      return new Blob([byteArray], { type: mime });
+    });
+  }
+  return next();
+}
+
+function loadImageFromBlob(blob) {
+  return new Promise(function(resolve, reject) {
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function() { resolve({ img:img, url:url }); };
+    img.onerror = function() { reject(new Error('Could not decode image')); };
+    img.src = url;
+  });
+}
+
+function getImageDataFromImg(img) {
+  var c = document.createElement('canvas');
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  var cctx = c.getContext('2d');
+  cctx.drawImage(img, 0, 0);
+  return cctx.getImageData(0, 0, c.width, c.height);
+}
+
+// Scans every `step`-th pixel and collects coordinates matching matchFn.
+function scanColouredPixels(imageData, matchFn) {
+  var data = imageData.data, w = imageData.width, h = imageData.height, step = 2;
+  var pts = [];
+  for (var y = 0; y < h; y += step) {
+    for (var x = 0; x < w; x += step) {
+      var idx = (y * w + x) * 4;
+      if (data[idx+3] < 200) continue;
+      if (matchFn(data[idx], data[idx+1], data[idx+2])) pts.push({ x:x, y:y });
+    }
+  }
+  return pts;
+}
+
+// RANSAC line fit. The old approach (least-squares + one outlier-trim pass)
+// broke on real photos: bright sunlit foliage passes the neon-green colour
+// test, and thousands of scattered leaf pixels swamp the few hundred pixels
+// of the actual drawn line — a global fit through that cloud is garbage, and
+// so is the vanishing point derived from it. RANSAC instead searches for the
+// dominant *collinear* structure: the drawn line is long, dense and straight,
+// while foliage is diffuse, so the line wins the inlier vote even when badly
+// outnumbered. Fitting is done in general (point+direction) form, so shallow
+// lines — wide footpaths where an edge exits the frame's SIDE rather than
+// the bottom — are fitted just as stably as steep ones (the old x-on-y
+// regression grew ill-conditioned as lines flattened out). The result is
+// still returned as x = m·y + c for the downstream maths, with inliers
+// attached so later stages use only real line pixels, not the foliage.
+function ransacFitLine(pts, imgDiag) {
+  if (pts.length < MIN_LINE_PIXELS) return null;
+  // Cap the point count so RANSAC stays fast even when foliage floods the scan
+  if (pts.length > 20000) {
+    var sampled = [];
+    for (var s = 0; s < 20000; s++) sampled.push(pts[(Math.random()*pts.length)|0]);
+    pts = sampled;
+  }
+  var thresh = Math.max(2.5, imgDiag * 0.004);
+  var best = null, bestCount = 0, N = pts.length;
+  for (var it = 0; it < 250; it++) {
+    var a = pts[(Math.random()*N)|0], b = pts[(Math.random()*N)|0];
+    var dx = b.x-a.x, dy = b.y-a.y;
+    var len = Math.hypot(dx,dy);
+    if (len < imgDiag*0.05) continue; // only consider well-separated pairs
+    var nx = -dy/len, ny = dx/len, d0 = nx*a.x + ny*a.y;
+    var count = 0;
+    for (var i=0;i<N;i++) {
+      if (Math.abs(nx*pts[i].x + ny*pts[i].y - d0) < thresh) count++;
+    }
+    if (count > bestCount) { bestCount = count; best = { nx:nx, ny:ny, d0:d0 }; }
+  }
+  if (!best || bestCount < MIN_LINE_PIXELS) return null;
+  var inliers = pts.filter(function(p){ return Math.abs(best.nx*p.x + best.ny*p.y - best.d0) < thresh; });
+  // Total-least-squares refit of the inliers (PCA principal direction)
+  var mx=0, my=0;
+  inliers.forEach(function(p){ mx+=p.x; my+=p.y; });
+  mx/=inliers.length; my/=inliers.length;
+  var sxx=0, sxy=0, syy=0;
+  inliers.forEach(function(p){ var ux=p.x-mx, uy=p.y-my; sxx+=ux*ux; sxy+=ux*uy; syy+=uy*uy; });
+  var theta = 0.5*Math.atan2(2*sxy, sxx-syy);
+  var dxx = Math.cos(theta), dyy = Math.sin(theta);
+  // Segment length along the line — a compact collinear blob (e.g. part of a
+  // green cabinet edge) isn't a drawn edge line; real overlays span a big
+  // chunk of the frame.
+  var tmin=Infinity, tmax=-Infinity;
+  inliers.forEach(function(p){ var t=(p.x-mx)*dxx+(p.y-my)*dyy; if(t<tmin)tmin=t; if(t>tmax)tmax=t; });
+  if (tmax - tmin < imgDiag*0.12) return null;
+  // A converging edge line always has vertical extent; nearly-horizontal
+  // fits are colour noise, and x = m·y + c can't represent them anyway.
+  if (Math.abs(dyy) < 0.05) return null;
+  var m = dxx/dyy, c = mx - m*my;
+  return { m:m, c:c, inliers:inliers };
+}
+
+// The other model draws its own vanishing-point marker — a solid dot,
+// arrived at via multi-line consensus — much sturdier than intersecting just
+// 2 detected lines, which can swing wildly off when the two lines happen to
+// be nearly parallel in a given shot. Two annotation styles have shown up so
+// far: the fully-annotated version (segmentation masks + legend) uses a blue
+// dot, RGB(~10-40, ~50-75, ~200-235); the simpler "original photo" version
+// (just the 2 lines + dot, no legend) uses a yellow dot, RGB(~250,250,30).
+// Both calibrated against real sample photos.
+//
+// Blue also appears in the legend's own "vanishing point" swatch in the
+// fully-annotated style, sitting in a fixed bottom-right corner — so that
+// corner is excluded when searching for blue specifically. This is a
+// positional assumption about the legend, not something detected; if that
+// model ever moves/resizes its legend, this exclusion box needs to move
+// with it. The simpler yellow-dot style has no legend, so no exclusion is
+// needed there — confirmed clean (one tight cluster, no false positives
+// from real yellow signage/paint elsewhere in the photo) against a real
+// sample.
+function isVpBlue(r,g,b)   { return r < 60 && g < 100 && b > 180 && (b - r) > 140; }
+function isVpYellow(r,g,b) { return r > 200 && g > 200 && b < 100 && Math.abs(r - g) < 40; }
+var MIN_VP_MARKER_PIXELS  = 8;
+var MAX_VP_MARKER_SPAN_FR = 0.06; // marker cluster's bounding-box diagonal, as a fraction of image diagonal — real dot is tiny; anything bigger is scattered colour elsewhere (vehicles, sky, signage), not the marker
+
+function findMarkerByColor(imageData, matchFn, maxY) {
+  var data = imageData.data, w = imageData.width, h = imageData.height;
+  var scanH = maxY !== undefined ? maxY : h;
+  var xs = [], ys = [];
+  for (var y = 0; y < scanH; y++) {
+    for (var x = 0; x < w; x++) {
+      var idx = (y * w + x) * 4;
+      if (matchFn(data[idx], data[idx+1], data[idx+2])) { xs.push(x); ys.push(y); }
+    }
+  }
+  if (xs.length < MIN_VP_MARKER_PIXELS) return null;
+  // The photo can contain OTHER pixels of the marker colour scattered around
+  // (yellow tree blossoms were a real case) — a global bounding-box test
+  // just gives up then. Instead: find the densest cluster (the solid drawn
+  // dot beats scattered natural colour), keep only pixels near it, and run
+  // the compactness test on that cluster alone.
+  var imgDiag = Math.hypot(w, h);
+  var cell = Math.max(8, imgDiag * 0.02);
+  var buckets = {}, bestKey = null, bestN = 0;
+  for (var i = 0; i < xs.length; i++) {
+    var key = Math.floor(xs[i]/cell) + '_' + Math.floor(ys[i]/cell);
+    buckets[key] = (buckets[key] || 0) + 1;
+    if (buckets[key] > bestN) { bestN = buckets[key]; bestKey = key; }
+  }
+  var parts = bestKey.split('_');
+  var cx = (parseInt(parts[0],10) + 0.5) * cell, cy = (parseInt(parts[1],10) + 0.5) * cell;
+  var kx = [], ky = [], keepR = 1.5 * cell;
+  for (var j = 0; j < xs.length; j++) {
+    if (Math.hypot(xs[j]-cx, ys[j]-cy) < keepR) { kx.push(xs[j]); ky.push(ys[j]); }
+  }
+  if (kx.length < MIN_VP_MARKER_PIXELS) return null;
+  var minX=Math.min.apply(null,kx), maxX=Math.max.apply(null,kx);
+  var minY=Math.min.apply(null,ky), maxY2=Math.max.apply(null,ky);
+  if (Math.hypot(maxX-minX, maxY2-minY) > MAX_VP_MARKER_SPAN_FR * imgDiag) return null;
+  var sx=0, sy=0;
+  for (var k=0;k<kx.length;k++) { sx+=kx[k]; sy+=ky[k]; }
+  return { x: sx/kx.length, y: sy/kx.length };
+}
+
+// Tries the yellow-dot style first (the "original photo" column), then the
+// blue-dot + legend-exclusion style (the fully-annotated column), so either
+// image type works without the caller needing to know which one it got.
+function findVpMarker(imageData) {
+  var yellow = findMarkerByColor(imageData, isVpYellow);
+  if (yellow) return yellow;
+  return findMarkerByColor(imageData, isVpBlue, 0.78 * imageData.height);
+}
+
+function intersectLinesXonY(a, b) {
+  var denom = a.m - b.m;
+  if (Math.abs(denom) < 1e-9) return null; // parallel — no vanishing point found
+  var y = (b.c - a.c) / denom;
+  var x = a.m*y + a.c;
+  return { x:x, y:y };
+}
+
+// Width estimation, take 2: evaluating at a single row (even near the
+// bottom of frame) turned out to be fragile — tested against real annotated
+// photos, rows close to the vanishing point are wildly unstable (a few
+// pixels of line-fit noise there swings the estimate by thousands of mm,
+// since the (eyeH / (y - vp.y)) term blows up as y approaches vp.y). Rows
+// far from vp — near the bottom, closest to the camera — are far more
+// stable. So: sample many rows across the bottom 35% of the range where
+// both lines were actually detected, and take the median. The spread of
+// those samples doubles as a trustworthiness check — a fit that's actually
+// tracking one straight line gives a tight spread; a bad detection doesn't.
+var WIDTH_SAMPLE_BAND_FRACTION = 0.35;
+var WIDTH_SAMPLE_STEP_PX = 3;
+var MAX_WIDTH_SPREAD_FRACTION = 0.25; // spread/median above this = don't trust it
+
+function computeWidthFromDetectedLines(greenPts, pinkPts, greenLine, pinkLine, vp, eyeH, imgH) {
+  var minY = Math.max(Math.min.apply(null, greenPts.map(function(p){return p.y;})),
+                       Math.min.apply(null, pinkPts.map(function(p){return p.y;})));
+  var maxY = Math.min(Math.max.apply(null, greenPts.map(function(p){return p.y;})),
+                       Math.max.apply(null, pinkPts.map(function(p){return p.y;})));
+  // On wide footpaths an edge line can exit through a SIDE of the frame, so
+  // the two lines' detected pixel ranges may barely overlap in y. The fitted
+  // lines are still valid below where their pixels stop — the maths doesn't
+  // need pixels at a row, just the line equations — so fall back to a band
+  // anchored on the vanishing point and the frame bottom.
+  if (!isFinite(minY) || !isFinite(maxY) || (maxY - minY) < 20) {
+    minY = vp.y + 0.45 * (imgH - vp.y);
+    maxY = imgH - 1;
+  }
+  var lowY = maxY - WIDTH_SAMPLE_BAND_FRACTION * (maxY - minY);
+  function toWorldMMLocal(sx, sy) { return sy <= vp.y ? 0 : (sx - vp.x) * (eyeH / (sy - vp.y)); }
+
+  var samples = [];
+  for (var y = lowY; y < maxY; y += WIDTH_SAMPLE_STEP_PX) {
+    if (y <= vp.y) continue;
+    var xg = greenLine.m*y + greenLine.c;
+    var xp = pinkLine.m*y + pinkLine.c;
+    samples.push(Math.abs(toWorldMMLocal(xg, y) - toWorldMMLocal(xp, y)));
+  }
+  if (!samples.length) return { median: 0, ok: false };
+
+  samples.sort(function(a,b){ return a-b; });
+  var mid = Math.floor(samples.length/2);
+  var median = samples.length % 2 ? samples[mid] : (samples[mid-1]+samples[mid])/2;
+  var absDevs = samples.map(function(s){ return Math.abs(s - median); }).sort(function(a,b){return a-b;});
+  var mad = absDevs[Math.floor(absDevs.length/2)];
+  var spreadFraction = median > 0 ? mad / median : 1;
+  return { median: median, ok: spreadFraction <= MAX_WIDTH_SPREAD_FRACTION, spreadFraction: spreadFraction };
+}
+
+// ── Sanity checks — a detected "line" that's really noise (a green shirt,
+// a pink sign) shouldn't silently produce a confident-looking number. ──
+var MIN_LINE_PIXELS   = 25;   // below this, too little evidence to trust a fit
+var MIN_PLAUSIBLE_MM  = 300;  // narrower than this isn't a walkable footpath
+var MAX_PLAUSIBLE_MM  = 10000; // verified against a real ~7m parking-apron stretch — wide Bengaluru sections are genuine, so the ceiling only guards against the absurd
+
+// A real vanishing point for a photo of a path should sit at or above where
+// the two edge lines were detected, and not be wildly outside the frame
+// horizontally. NOTE the tolerance: the annotation model draws the lines
+// STARTING at the vp dot, so the topmost line pixels sit at the same height
+// as the vp itself — a strict "vp above all pixels" test fails by one pixel
+// on perfectly good detections (that was a real bug).
+function vanishingPointLooksPlausible(vp, w, h, greenPts, pinkPts) {
+  var minDetectedY = Math.min.apply(null, greenPts.concat(pinkPts).map(function(p){return p.y;}));
+  if (vp.y > minDetectedY + 0.03 * h) return false;
+  if (vp.x < -w || vp.x > 2*w) return false;
+  if (vp.y < -3*h) return false;
+  return true;
+}
+
+var _calCache = {};
+function fetchCalibrationForSurveyor(email) {
+  if (_calCache[email] !== undefined) return Promise.resolve(_calCache[email]);
+  return postToScript({ action:'getCalibration', surveyor: email })
+    .then(function(d) {
+      var cal = (d && d.eyeH && (d.method1 || d.method2))
+        ? { eyeH: d.eyeH, method1: d.method1 || null, method2: d.method2 || null }
+        : null;
+      _calCache[email] = cal;
+      return cal;
+    })
+    .catch(function() { _calCache[email] = null; return null; });
+}
+
+function fetchPendingMeasurements() {
+  return postToScript({ action:'listMeasurements' }).then(function(d) { return (d && d.rows) || []; });
+}
+
+async function processMeasurementRow(row) {
+  if (!row.surveyor) throw new Error('no surveyor email on this row');
+  var cal = await fetchCalibrationForSurveyor(String(row.surveyor).trim().toLowerCase());
+  if (!cal) {
+    var err = new Error('no calibration on file for ' + row.surveyor + ' — ask them to calibrate (⚙ Calibrate) before re-running');
+    err.needsCalibration = true;
+    err.surveyor = row.surveyor;
+    throw err;
+  }
+
+  // Work out up-front which columns this row actually needs and whether the
+  // surveyor has the matching calibration — no point downloading and
+  // analysing the image otherwise, and the error message can say exactly
+  // which method is missing.
+  var needM1 = (row.footpath_width_by_method1 === null || row.footpath_width_by_method1 === undefined);
+  var needM2 = (row.footpath_width_by_method2 === null || row.footpath_width_by_method2 === undefined);
+  var canM1 = needM1 && !!cal.method1, canM2 = needM2 && !!cal.method2;
+  if (!canM1 && !canM2) {
+    var missingBits = [];
+    if (needM1 && !cal.method1) missingBits.push('Method 1');
+    if (needM2 && !cal.method2) missingBits.push('Method 2');
+    throw new Error('needs ' + missingBits.join(' and ') + ' width, but ' + row.surveyor + ' has no ' + missingBits.join('/') + ' calibration saved in the sheet — check Calibrations column ' + (missingBits.indexOf('Method 1') !== -1 ? 'F' : 'G'));
+  }
+
+  // Prefers the simpler "original photo" column (pink/green lines + a
+  // yellow vp dot, no legend clutter) when present, falling back to
+  // annotated_image for older rows. ASSUMPTION: the new column is named
+  // 'original_image' — I don't have the actual header text you used, so
+  // this needs correcting if that's wrong (see handleListMeasurements_ in
+  // apps_script_additions.gs, which is what actually needs to match your
+  // real header).
+  var imageUrl = row.original_image || row.annotated_image;
+  if (!imageUrl) throw new Error('no image reference on this row');
+
+  var blob = await fetchDriveImageBlob(imageUrl);
+  var loaded = await loadImageFromBlob(blob);
+  var imageData = getImageDataFromImg(loaded.img);
+  URL.revokeObjectURL(loaded.url);
+
+  var greenPts = scanColouredPixels(imageData, isNeonGreen);
+  var pinkPts  = scanColouredPixels(imageData, isPinkEdge);
+  if (greenPts.length < MIN_LINE_PIXELS) throw new Error('too few neon-green pixels detected (' + greenPts.length + ') — check overlay colour/thresholds');
+  if (pinkPts.length  < MIN_LINE_PIXELS) throw new Error('too few pink pixels detected (' + pinkPts.length + ') — check overlay colour/thresholds');
+
+  var imgDiag = Math.hypot(imageData.width, imageData.height);
+  var greenLine = ransacFitLine(greenPts, imgDiag);
+  var pinkLine  = ransacFitLine(pinkPts, imgDiag);
+  if (!greenLine) throw new Error('could not isolate a straight neon-green line (foliage/green objects may dominate the match — ' + greenPts.length + ' green pixels found)');
+  if (!pinkLine)  throw new Error('could not isolate a straight pink line (' + pinkPts.length + ' pink pixels found)');
+  // From here on, use only the pixels that actually lie on the fitted lines —
+  // stray colour matches (leaves, cabinets, signage) are excluded.
+  var greenIn = greenLine.inliers, pinkIn = pinkLine.inliers;
+
+  var vp = findVpMarker(imageData);
+  var vpSource = 'model marker';
+  if (!vp) {
+    vp = intersectLinesXonY(greenLine, pinkLine);
+    vpSource = 'line intersection';
+    if (!vp) throw new Error('green/pink lines look parallel — no vanishing point');
+    if (!vanishingPointLooksPlausible(vp, imageData.width, imageData.height, greenIn, pinkIn)) {
+      throw new Error('computed vanishing point (' + Math.round(vp.x) + ',' + Math.round(vp.y) + ') is outside a plausible range for this photo — likely a bad line detection, not a real width');
+    }
+  }
+
+  var rawResult = computeWidthFromDetectedLines(greenIn, pinkIn, greenLine, pinkLine, vp, cal.eyeH, imageData.height);
+  if (!rawResult.ok) {
+    throw new Error('width estimate is unstable across the image (spread ' + Math.round(rawResult.spreadFraction*100) + '%) — likely a noisy line detection, not writing it');
+  }
+
+  // One raw perspective width, scaled independently by each method's factor:
+  // Method 1's result → footpath_width_by_method1 (col G), Method 2's →
+  // footpath_width_by_method2 (col H). Only fills what's missing on the row
+  // and only for methods this surveyor has actually calibrated.
+  var updates = {}, parts = [];
+  if (cal.method1 && (row.footpath_width_by_method1 === null || row.footpath_width_by_method1 === undefined)) {
+    var w1 = Math.round(rawResult.median * cal.method1);
+    if (w1 >= MIN_PLAUSIBLE_MM && w1 <= MAX_PLAUSIBLE_MM) { updates.footpath_width_by_method1 = w1; parts.push('m1: ' + w1 + 'mm'); }
+    else parts.push('m1: ' + w1 + 'mm out of range, skipped');
+  }
+  if (cal.method2 && (row.footpath_width_by_method2 === null || row.footpath_width_by_method2 === undefined)) {
+    var w2 = Math.round(rawResult.median * cal.method2);
+    if (w2 >= MIN_PLAUSIBLE_MM && w2 <= MAX_PLAUSIBLE_MM) { updates.footpath_width_by_method2 = w2; parts.push('m2: ' + w2 + 'mm'); }
+    else parts.push('m2: ' + w2 + 'mm out of range, skipped');
+  }
+  if (updates.footpath_width_by_method1 === undefined && updates.footpath_width_by_method2 === undefined) {
+    throw new Error(parts.length ? parts.join(', ') : 'nothing to fill — this surveyor has no calibration for the missing method column(s)');
+  }
+
+  await postToScript(Object.assign({ action:'updateMeasurementWidth', s_code: row.s_code, point_code: row.point_code, rowIndex: row.rowIndex }, updates));
+  return { summary: parts.join(', '), vpSource: vpSource, imgSource: window._lastImageFetchDebug || '' };
+}
+
+function processLog(msg, cls) {
+  var el = document.getElementById('process-log');
+  var div = document.createElement('div');
+  div.style.color = cls === 'err' ? 'var(--danger)' : cls === 'ok' ? 'var(--success)' : 'var(--muted)';
+  div.textContent = msg;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+async function runMeasurementsProcessing() {
+  document.getElementById('process-log').innerHTML = '';
+  if (!APPS_SCRIPT_URL) { processLog('Add your Apps Script URL in ⚙ Settings first.', 'err'); return; }
+  // Always re-fetch calibrations: a calibration done mid-session (after an
+  // earlier run cached "no method-1 on file") must be picked up.
+  _calCache = {};
+
+  processLog('Fetching pending rows from the Measurements sheet…');
+  var rows;
+  try { rows = await fetchPendingMeasurements(); }
+  catch (e) { processLog('Failed to fetch rows: ' + e.message, 'err'); return; }
+
+  if (!rows.length) { processLog('Nothing to do — every row already has both footpath_width_by_method1 and footpath_width_by_method2.', 'ok'); return; }
+  processLog('Found ' + rows.length + ' row(s) missing method-1 and/or method-2 widths.');
+
+  var ok = 0, failed = 0;
+  var needCal = {}; // distinct surveyors flagged as missing calibration this run
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    processLog('Row ' + (i+1) + '/' + rows.length + ' — ' + (row.s_code||'?') + ' / ' + (row.point_code||'?') + '…');
+    try {
+      var result = await processMeasurementRow(row);
+      processLog('  → ' + result.summary + ' ✓ (vp: ' + result.vpSource + (result.imgSource ? ', img: ' + result.imgSource : '') + ')', 'ok');
+      ok++;
+    } catch (e) {
+      if (e.authExpired) {
+        processLog('  → Google sign-in expired mid-run — stopping here. Re-authenticate in ⚙ Settings and run again to continue with the remaining rows.', 'err');
+        break;
+      }
+      if (e.needsCalibration) needCal[e.surveyor] = true;
+      processLog('  → skipped: ' + e.message, 'err');
+      failed++;
+    }
+  }
+  var needCalList = Object.keys(needCal);
+  if (needCalList.length) {
+    processLog('Needs calibration before these rows can be processed — please ask: ' + needCalList.join(', '), 'err');
+  }
+  processLog('Done — ' + ok + ' updated, ' + failed + ' skipped.', ok ? 'ok' : 'err');
+}
+
+// ─── UTILS ─────────────────────────────────────────────────────────────────────
+function setStatus(msg,cls) {
+  var el=document.getElementById('status-msg');
+  el.textContent=msg;
+  el.className='status-msg'+(cls?' '+cls:'');
+}
+var _tt;
+function showToast(msg,type) {
+  var t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast show'+(type?' '+type:'');
+  clearTimeout(_tt);
+  _tt=setTimeout(function(){t.className='toast';},2600);
+}
+
+// ─── GOOGLE OAUTH + DIRECT DRIVE UPLOAD ───────────────────────────────────────
+function signInWithGoogle() {
+  var redirect = window.location.href.split('?')[0].split('#')[0];
+  var scope = encodeURIComponent('https://www.googleapis.com/auth/drive.file');
+  var url = 'https://accounts.google.com/o/oauth2/v2/auth'
+    + '?client_id=' + encodeURIComponent(GOOGLE_CLIENT_ID)
+    + '&redirect_uri=' + encodeURIComponent(redirect)
+    + '&response_type=token'
+    + '&scope=' + scope
+    + '&prompt=consent';
+  window.location.href = url;
+}
+
+function silentRefreshToken() {
+  // Try to get a fresh token using prompt=none (silent, no user interaction)
+  // If user is already signed in to Google, this works without redirecting
+  var redirect = window.location.href.split('?')[0].split('#')[0];
+  var scope = encodeURIComponent('https://www.googleapis.com/auth/drive.file');
+  var url = 'https://accounts.google.com/o/oauth2/v2/auth'
+    + '?client_id=' + encodeURIComponent(GOOGLE_CLIENT_ID)
+    + '&redirect_uri=' + encodeURIComponent(redirect)
+    + '&response_type=token'
+    + '&scope=' + scope
+    + '&prompt=none';
+  var iframe = document.createElement('iframe');
+  iframe.style.display = 'none';
+  iframe.src = url;
+  iframe.onload = function() {
+    try {
+      var hash = iframe.contentWindow.location.hash;
+      var params = {};
+      hash.substring(1).split('&').forEach(function(p) {
+        var kv = p.split('=');
+        params[kv[0]] = decodeURIComponent(kv[1] || '');
+      });
+      if (params.access_token) {
+        gAccessToken = params.access_token;
+        updateGoogleAuthStatus();
+      }
+    } catch(e) {}
+    document.body.removeChild(iframe);
+  };
+  document.body.appendChild(iframe);
+}
+
+function checkOAuthCallback() {
+  var hash = window.location.hash;
+  if (!hash) return;
+  var params = {};
+  hash.substring(1).split('&').forEach(function(p) {
+    var kv = p.split('=');
+    params[kv[0]] = decodeURIComponent(kv[1] || '');
+  });
+  if (params.access_token) {
+    gAccessToken = params.access_token;
+    history.replaceState(null, '', window.location.pathname);
+    updateGoogleAuthStatus();
+    showToast('Google account connected ✓', 'success');
+  }
+}
+
+function updateGoogleAuthStatus() {
+  var el = document.getElementById('google-auth-status');
+  var btn = document.getElementById('google-signin-btn');
+  if (!el) return;
+  if (gAccessToken) {
+    el.style.color = 'var(--success)';
+    el.textContent = '✓ Signed in — images will upload to Drive';
+    if (btn) btn.textContent = 'Re-authenticate';
+  } else {
+    el.style.color = 'var(--muted)';
+    el.textContent = "Not signed in — sign in with Google in Settings";
+  }
+}
+
+function uploadImageToDrive(name, base64data) {
+  if (!gAccessToken) throw new Error('Not signed in with Google');
+  var CRLF = '\r\n';
+  var boundary = 'fp_' + Date.now();
+  var metadata = JSON.stringify({ name: name, parents: [DRIVE_FOLDER_ID] });
+  // Build multipart body with correct CRLF line endings
+  var body = '--' + boundary + CRLF
+    + 'Content-Type: application/json; charset=UTF-8' + CRLF + CRLF
+    + metadata + CRLF
+    + '--' + boundary + CRLF
+    + 'Content-Type: image/jpeg' + CRLF
+    + 'Content-Transfer-Encoding: base64' + CRLF + CRLF
+    + base64data + CRLF
+    + '--' + boundary + '--';
+
+  return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + gAccessToken,
+      'Content-Type': 'multipart/related; boundary=' + boundary
+    },
+    body: body
+  })
+  .then(function(r) {
+    if (r.status === 401) {
+      gAccessToken = null;
+      updateGoogleAuthStatus();
+      // Show re-auth button directly in status
+      setStatus('Google token expired — <a onclick="openSettingsModal()" style="color:var(--accent);cursor:pointer;">tap here to sign in again</a>', 'err');
+      throw new Error('Token expired');
+    }
+    if (!r.ok) return r.text().then(function(t) { throw new Error('Drive error ' + r.status + ': ' + t); });
+    return r.json();
+  })
+  .then(function(d) {
+    // Make file public so it can be linked from the sheet
+    fetch('https://www.googleapis.com/drive/v3/files/' + d.id + '/permissions', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + gAccessToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'anyone', role: 'reader' })
+    });
+    return d;
+  });
+}
+
+// Keep old server upload as fallback
+function uploadImageToServer(serverUrl, name, base64data) {
+  var url = serverUrl.replace(/\/+$/, '') + '/upload';
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name, data: base64data, folderId: DRIVE_FOLDER_ID })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (!d.ok) throw new Error(d.error || 'Server error');
+    return d;
+  });
+}
+
+function showDownloadBanner(rawB64, annB64, name) {
+  var el = document.getElementById('img-download-sec');
+  if (!el) return;
+  function dlLink(dataUrl, filename, label) {
+    if (!dataUrl) return '';
+    return '<a href="'+dataUrl+'" download="'+filename+'" style="display:inline-flex;align-items:center;gap:5px;padding:7px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text);text-decoration:none;margin-right:8px;">⬇ '+label+'</a>';
+  }
+  el.style.display = 'block';
+  el.innerHTML = '<div style="background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.2);border-radius:10px;padding:12px 14px;">'
+    + '<div style="font-size:11px;color:#93b4d8;margin-bottom:8px;">Save images to <a href="https://drive.google.com/drive/folders/16CK31vmrc9hfFHHAsGAD3Xggekq7FQDX" target="_blank" style="color:var(--accent);">Drive folder</a> manually:</div>'
+    + '<div>' + dlLink(rawB64, name+'_raw.jpg', 'Raw') + dlLink(annB64, name+'_annotated.jpg', 'Annotated') + '</div>'
+    + '</div>';
+}
+
+function hideDownloadBanner() {
+  var el = document.getElementById('img-download-sec');
+  if (el) { el.style.display = 'none'; el.innerHTML = ''; }
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+function openSettingsModal() {
+  document.getElementById('script-url-input').value  = APPS_SCRIPT_URL    || '';
+  document.getElementById('image-server-input').value = IMAGE_SERVER_URL  || '';
+  document.getElementById('client-id-input').value    = GOOGLE_CLIENT_ID  || '';
+  document.getElementById('admin-email-input').value  = ADMIN_EMAIL       || '';
+  document.getElementById('conn-status').textContent = '';
+  updateGoogleAuthStatus();
+  document.getElementById('settings-modal').style.display = 'flex';
+}
+function saveScriptUrl() {
+  var scriptUrl  = document.getElementById('script-url-input').value.trim();
+  var imgUrl     = document.getElementById('image-server-input').value.trim();
+  var clientId   = document.getElementById('client-id-input').value.trim();
+  var adminEmail = document.getElementById('admin-email-input').value.trim();
+  APPS_SCRIPT_URL  = scriptUrl;
+  IMAGE_SERVER_URL = imgUrl;
+  GOOGLE_CLIENT_ID = clientId;
+  ADMIN_EMAIL      = adminEmail;
+  localStorage.setItem('fp_script_url', scriptUrl);
+  localStorage.setItem('fp_image_server_url', imgUrl);
+  localStorage.setItem('fp_google_client_id', clientId);
+  localStorage.setItem('fp_admin_email', adminEmail);
+  document.getElementById('setup-banner').style.display = scriptUrl ? 'none' : 'block';
+  updateProcessButtonVisibility();
+  closeModal('settings-modal');
+  showToast('Settings saved ✓', 'success');
+}
+// Shows the Process Measurements header icon only for the configured admin
+// email — a UI-level convenience, not real backend security (this is a
+// client-side app; anyone with dev tools could still call the functions
+// directly). Leaving ADMIN_EMAIL blank shows it to everyone.
+function updateProcessButtonVisibility() {
+  var btn = document.getElementById('btn-process-hdr');
+  if (!btn) return;
+  var isAdmin = !ADMIN_EMAIL || (U.email && U.email.trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase());
+  btn.style.display = isAdmin ? 'flex' : 'none';
+}
+var REQUIRED_VERSION = 4;
+function testConnection() {
+  var url = document.getElementById('script-url-input').value.trim();
+  var statusEl = document.getElementById('conn-status');
+  if (!url) { statusEl.textContent = 'Enter a URL first.'; return; }
+  statusEl.style.color = 'var(--muted)';
+  statusEl.textContent = 'Testing connection…';
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'ping' }),
+    redirect: 'follow'
+  })
+  .then(function(r) { return r.text(); })
+  .then(function(text) {
+    try { return JSON.parse(text); } catch(e) { return { ok: true }; }
+  })
+  .then(function(d) {
+    if (d.version && d.version < REQUIRED_VERSION) {
+      statusEl.style.color = 'var(--warn)';
+      statusEl.textContent = '⚠ Script is v'+d.version+' — please redeploy with latest code (v'+REQUIRED_VERSION+' needed)';
+    } else {
+      statusEl.style.color = 'var(--success)';
+      statusEl.textContent = '✓ Connected — ' + (d.message || 'API running');
+    }
+  })
+  .catch(function(e) {
+    statusEl.style.color = 'var(--danger)';
+    statusEl.textContent = '✗ Failed: ' + e.message;
+  });
+}
+function openGuideModal() {
+  document.getElementById('cal-guide-modal').style.display = 'flex';
+}
+function closeModal(id, e) {
+  if (!e || e.target === document.getElementById(id))
+    document.getElementById(id).style.display = 'none';
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────────
+checkOAuthCallback();
+// Auto-refresh Google token every 45 minutes so user never has to sign in again
+setInterval(function() {
+  if (gAccessToken) silentRefreshToken();
+}, 45 * 60 * 1000);
+
+(function init(){
+  preselectLastModel();
+  var saved=localStorage.getItem('fp_user');
+  if(saved){
+    try{
+      var u=JSON.parse(saved);
+      if(!u.model){
+        localStorage.removeItem('fp_user');
+      } else {
+        U=u; startMain();
+      }
+    }
+    catch(ex){ localStorage.removeItem('fp_user'); }
+  }
+})();
+</script>
+</body>
+</html>
