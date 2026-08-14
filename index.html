@@ -115,11 +115,11 @@ body{
 
 /* ── IMAGE AREA ── */
 .vwrap{
-  position:relative;width:98%;margin:12px auto;
-  background:#000;border-radius:var(--r);overflow:hidden;
-  border:1px solid var(--border);flex-shrink:0;touch-action:pan-y;
+  position:relative;width:100%;margin:8px 0;
+  background:#000;overflow:hidden;
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);flex-shrink:0;touch-action:none;
 }
-#svg{display:block;touch-action:pan-y;width:100%;height:auto;}
+#svg{display:block;touch-action:none;width:100%;height:auto;}
 .empty{
   min-height:280px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;
@@ -415,6 +415,13 @@ td.hi{color:white;font-weight:700;}
   </div>
 
   <!-- Image canvas -->
+  <!-- Manual vs. spoke-picker edge input mode — above the photo, not overlaid on it -->
+  <div id="edge-mode-toggle" style="display:none;justify-content:center;padding:6px 16px 0;">
+    <div style="display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:2px;gap:2px;">
+      <button id="mode-btn-manual" onclick="switchEdgeMode('manual')" style="border:none;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;">✋ Manual</button>
+      <button id="mode-btn-generate" onclick="switchEdgeMode('generate')" style="border:none;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;">🎯 Generate</button>
+    </div>
+  </div>
   <div class="vwrap" id="vwrap">
     <svg id="svg" style="display:none;" xmlns="http://www.w3.org/2000/svg">
       <g id="zoom-group">
@@ -481,25 +488,7 @@ td.hi{color:white;font-weight:700;}
         Replace
       </div>
     </div>
-    <!-- Zoom controls -->
-    <div style="position:absolute;bottom:10px;left:10px;pointer-events:auto;display:flex;flex-direction:column;gap:6px;align-items:flex-start;">
-      <div style="display:flex;gap:6px;">
-        <div onclick="zoomBy(1.7)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;font-weight:700;color:white;touch-action:manipulation;">+</div>
-        <div onclick="zoomBy(1/1.7)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;font-weight:700;color:white;touch-action:manipulation;">−</div>
-      </div>
-      <div id="zoom-reset" style="display:none;">
-        <div onclick="resetZoom()" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:700;color:white;cursor:pointer;display:flex;align-items:center;gap:5px;touch-action:manipulation;">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-          <span id="zoom-label">1×</span>
-        </div>
-      </div>
-    </div>
-    <!-- Manual vs. spoke-picker edge input mode -->
-    <div id="edge-mode-toggle" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);pointer-events:auto;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:4px;gap:2px;z-index:5;">
-      <button id="mode-btn-manual" onclick="switchEdgeMode('manual')" style="border:none;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">✋ Manual edges</button>
-      <button id="mode-btn-generate" onclick="switchEdgeMode('generate')" style="border:none;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">🎯 Generate edges</button>
-    </div>
-    <div id="spoke-hint" style="display:none;position:absolute;top:52px;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-size:13px;font-weight:700;padding:8px 14px;background:rgba(12,18,32,0.85);border-radius:10px;white-space:nowrap;z-index:5;"></div>
+    <div id="spoke-hint" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-size:13px;font-weight:700;padding:8px 14px;background:rgba(12,18,32,0.85);border-radius:10px;white-space:nowrap;z-index:5;"></div>
     <!-- Property line corner knob — faded until tapped to activate -->
     <div id="prop-knob" style="display:none;position:absolute;top:10px;right:10px;pointer-events:auto;">
       <div onclick="togglePropertyLine()" id="prop-knob-btn" style="
@@ -513,30 +502,6 @@ td.hi{color:white;font-weight:700;}
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
           <polyline points="9 22 9 12 15 12 15 22"/>
         </svg>
-      </div>
-    </div>
-    <!-- Pan controls — alternative to pinch-zoom for moving around a zoomed-in photo -->
-    <div id="pan-controls" style="display:none;position:absolute;top:64px;right:10px;pointer-events:auto;">
-      <div style="display:grid;grid-template-columns:30px 30px 30px;grid-template-rows:30px 30px 30px;gap:2px;">
-        <div></div>
-        <div onclick="panBy(0,70)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 5l-7 7h14z"/></svg>
-        </div>
-        <div></div>
-        <div onclick="panBy(70,0)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M5 12l7-7v14z"/></svg>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:center;">
-          <div style="width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,0.3);"></div>
-        </div>
-        <div onclick="panBy(-70,0)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M19 12l-7-7v14z"/></svg>
-        </div>
-        <div></div>
-        <div onclick="panBy(0,-70)" style="background:rgba(12,18,32,0.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 19l7-7H5z"/></svg>
-        </div>
-        <div></div>
       </div>
     </div>
     <!-- Offset width display — shown only when property line is active -->
@@ -592,58 +557,6 @@ td.hi{color:white;font-weight:700;}
         border-radius:10px;padding:8px 12px;color:var(--text);font-size:20px;
         font-weight:800;font-family:monospace;text-align:right;outline:none;
         -webkit-appearance:none;">
-    </div>
-  </div>
-
-  <!-- Materials -->
-  <div class="mat-sec" id="mat-sec-el">
-    <div class="sec-lbl">Footpath Material</div>
-    <div class="mat-grid">
-      <div class="mat-item" id="mat-paver" onclick="toggleMat('paver')">
-        <div class="mat-thumb">
-          <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
-            <rect width="56" height="56" fill="#8b96a8"/>
-            <rect x="1" y="1" width="25" height="25" fill="#c8cdd6" rx="1.5"/>
-            <rect x="30" y="1" width="25" height="25" fill="#c8cdd6" rx="1.5"/>
-            <rect x="1" y="30" width="25" height="25" fill="#c8cdd6" rx="1.5"/>
-            <rect x="30" y="30" width="25" height="25" fill="#c8cdd6" rx="1.5"/>
-            <rect x="1" y="1" width="25" height="25" fill="none" stroke="#a0a8b4" stroke-width="0.5" rx="1.5"/>
-            <rect x="30" y="1" width="25" height="25" fill="none" stroke="#a0a8b4" stroke-width="0.5" rx="1.5"/>
-            <rect x="1" y="30" width="25" height="25" fill="none" stroke="#a0a8b4" stroke-width="0.5" rx="1.5"/>
-            <rect x="30" y="30" width="25" height="25" fill="none" stroke="#a0a8b4" stroke-width="0.5" rx="1.5"/>
-          </svg>
-        </div>
-        <span class="mat-name">Paver Blocks</span>
-      </div>
-      <div class="mat-item" id="mat-cement" onclick="toggleMat('cement')">
-        <div class="mat-thumb">
-          <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
-            <rect width="56" height="56" fill="#b8bec8"/>
-            <line x1="0" y1="14" x2="56" y2="14" stroke="#9ea6b4" stroke-width="0.8"/>
-            <line x1="0" y1="28" x2="56" y2="28" stroke="#9ea6b4" stroke-width="0.8"/>
-            <line x1="0" y1="42" x2="56" y2="42" stroke="#9ea6b4" stroke-width="0.8"/>
-            <line x1="14" y1="0" x2="14" y2="56" stroke="#9ea6b4" stroke-width="0.8"/>
-            <line x1="28" y1="0" x2="28" y2="56" stroke="#9ea6b4" stroke-width="0.8"/>
-            <line x1="42" y1="0" x2="42" y2="56" stroke="#9ea6b4" stroke-width="0.8"/>
-            <rect x="8" y="3" width="12" height="8" rx="1" fill="#cdd2da" opacity="0.5"/>
-            <rect x="34" y="20" width="16" height="6" rx="1" fill="#cdd2da" opacity="0.4"/>
-          </svg>
-        </div>
-        <span class="mat-name">Cement</span>
-      </div>
-      <div class="mat-item" id="mat-mud" onclick="toggleMat('mud')">
-        <div class="mat-thumb">
-          <svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
-            <rect width="56" height="56" fill="#8b6040"/>
-            <ellipse cx="14" cy="18" rx="10" ry="5" fill="#6b4828" opacity="0.6"/>
-            <ellipse cx="38" cy="38" rx="12" ry="6" fill="#6b4828" opacity="0.55"/>
-            <ellipse cx="30" cy="10" rx="7" ry="3.5" fill="#a07050" opacity="0.5"/>
-            <ellipse cx="8" cy="44" rx="6" ry="3" fill="#6b4828" opacity="0.45"/>
-            <ellipse cx="48" cy="20" rx="5" ry="2.5" fill="#a07050" opacity="0.4"/>
-          </svg>
-        </div>
-        <span class="mat-name">Mud / Earth</span>
-      </div>
     </div>
   </div>
 
@@ -1403,7 +1316,6 @@ function loadFile(e) {
       document.getElementById('ovr').style.display          = 'flex';
       document.getElementById('hint').style.display         = 'block';
       document.getElementById('prop-knob').style.display    = 'block';
-      document.getElementById('pan-controls').style.display = 'block';
       svg.style.display = 'block';
       S.imgLoaded = true;
       hideDownloadBanner();
@@ -1579,11 +1491,13 @@ function applyZoom() {
   // in, take full control so pan/pinch/drag don't fight the page for the
   // gesture. Both the svg and its wrapper need this — an ancestor with
   // touch-action:none overrides a descendant's more permissive value.
-  var ta = isZ ? 'none' : 'pan-y';
+  // Zoom/pan removed entirely (magnifier is the only zoom mechanism now) —
+  // touch-action stays locked to 'none' always, so the page never scrolls
+  // or gestures while a finger is on the photo tracing an edge.
   var svgEl = document.getElementById('svg');
-  if (svgEl) svgEl.style.touchAction = ta;
+  if (svgEl) svgEl.style.touchAction = 'none';
   var vwrap = document.getElementById('vwrap');
-  if (vwrap) vwrap.style.touchAction = ta;
+  if (vwrap) vwrap.style.touchAction = 'none';
   // Re-render UI elements so counter-scale (isc) reflects new zoom level
   if (S.imgLoaded) redraw();
 }
@@ -1788,16 +1702,11 @@ function onPD(e) {
   var ids = Object.keys(_ptrs);
 
   if (ids.length >= 2) {
-    // Two fingers — start pinch, cancel any handle drag
-    S.drag = null;
-    hideMagnifier();
-    S._aWasPinch = true; // this gesture involved 2+ fingers — never treat it as an A4 tap
-    var pa=_ptrs[ids[0]], pb=_ptrs[ids[1]];
-    _pinch0 = { dist:pDist(pa,pb), mid:pMid(pa,pb), Z:{scale:Z.scale,tx:Z.tx,ty:Z.ty} };
-    // Only capture once we know this is a real pinch — capturing every bare
-    // tap (including ones that never become a drag) is what caused Safari/iOS
-    // to occasionally freeze and stop recognizing subsequent taps.
-    try { e.target.setPointerCapture(e.pointerId); } catch(ex) {}
+    // A second finger no longer starts pinch-zoom (removed entirely per
+    // request — the magnifier is the only zoom mechanism now, and the
+    // screen should never scroll/pan/zoom while tracing an edge). Just
+    // ignore the extra finger; whatever the first finger was doing
+    // continues uninterrupted.
     return;
   }
 
@@ -1828,14 +1737,15 @@ function onPD(e) {
 
   var pXz = S.pActive ? lineX(S.pBx, S.pZY) : -9999;
   var pExit = S.pActive ? exitPoint(S.pBx) : {x:-9999,y:-9999};
+  var isManual = S.edgeInputMode === 'manual';
   if     (Math.hypot(p.x-S.vp.x,p.y-S.vp.y) < 50*hr)                      S.drag='vp';
-  else if(Math.hypot(p.x-wXz,   p.y-S.wZY)   < 70*hr)                      S.drag='w';
-  else if(Math.hypot(p.x-kXm,   p.y-S.kMY)   < 70*hr)                      S.drag='k';
+  else if(isManual && Math.hypot(p.x-wXz,   p.y-S.wZY)   < 70*hr)         S.drag='w';
+  else if(isManual && Math.hypot(p.x-kXm,   p.y-S.kMY)   < 70*hr)         S.drag='k';
   else if(S.pActive && Math.hypot(p.x-pXz,   p.y-S.pZY)   < 70*hr)         S.drag='p';
-  else if(S.wLocked && Math.hypot(p.x-p0.x,  p.y-p0.y)    < 40*hr)         S.drag='w';
-  else if(S.kLocked && Math.hypot(p.x-p1.x,  p.y-p1.y)    < 40*hr)         S.drag='k';
+  else if(isManual && S.wLocked && Math.hypot(p.x-p0.x,  p.y-p0.y)    < 40*hr) S.drag='w';
+  else if(isManual && S.kLocked && Math.hypot(p.x-p1.x,  p.y-p1.y)    < 40*hr) S.drag='k';
   else if(S.pActive && S.pLocked && Math.hypot(p.x-pExit.x,p.y-pExit.y) < 40*hr) S.drag='p';
-  else                                                                         S.drag = Z.scale>1.05 ? 'pan' : null;
+  else                                                                         S.drag = null;
   }
 
   if (!S.drag) return;
@@ -1849,20 +1759,7 @@ function onPM(e) {
   _ptrs[e.pointerId] = raw;
   var ids = Object.keys(_ptrs);
 
-  // ── Pinch zoom ── (exponent >1 makes it respond more per mm of finger movement — more sensitive than a plain 1:1 distance ratio)
-  if (ids.length >= 2 && _pinch0) {
-    e.preventDefault();
-    var pa=_ptrs[ids[0]], pb=_ptrs[ids[1]];
-    var dist=pDist(pa,pb), mid=pMid(pa,pb);
-    var PINCH_SENSITIVITY = 1.8;
-    var ratio = Math.pow(dist / _pinch0.dist, PINCH_SENSITIVITY);
-    var ns = Math.max(1, Math.min(6, _pinch0.Z.scale * ratio));
-    var cx = (_pinch0.mid.x - _pinch0.Z.tx) / _pinch0.Z.scale;
-    var cy = (_pinch0.mid.y - _pinch0.Z.ty) / _pinch0.Z.scale;
-    Z.scale=ns; Z.tx=mid.x-cx*ns; Z.ty=mid.y-cy*ns;
-    clampZoom(); applyZoom();
-    return;
-  }
+  if (ids.length >= 2) return; // extra finger ignored — see onPD
 
   if (S.aMode) {
     if (S._aTapPoint) {
@@ -1878,16 +1775,6 @@ function onPM(e) {
   var dx=p.x-S._lp.x, dy=p.y-S._lp.y;
   if (!S.moved && Math.hypot(p.x-S.startP.x,p.y-S.startP.y)>14) S.moved=true;
   if (magnifierRelevant()) showMagnifier(p, e.clientX, e.clientY);
-
-  // ── Pan when zoomed ──
-  if (S.drag==='pan') {
-    e.preventDefault();
-    Z.tx += raw.x - S._rawLp.x;
-    Z.ty += raw.y - S._rawLp.y;
-    clampZoom(); applyZoom();
-    S._lp=p; S._rawLp=raw;
-    return;
-  }
 
   // ── Handle drag ──
   if (S.moved) {
@@ -2098,8 +1985,11 @@ function redraw() {
   // spoke picking — the horizon point is the one thing that should never
   // disappear, since it's the reference every edge line and spoke depends on.
 
-  // Building edge handle
-  if (wVisible) {
+  // Building edge handle — only in Manual mode. Generate mode has nothing
+  // to drag (spokes are tap-only), so the handle circle/pill would just be
+  // a misleading affordance; the confirmed line itself (drawn above,
+  // gated by wVisible alone) is the only feedback needed there.
+  if (wVisible && S.edgeInputMode === 'manual') {
   var wExit = (S.wLocked && S.wLockedExit) ? S.wLockedExit : p0;
   if(S.wLocked) {
     u+='<g transform="translate('+wExit.x.toFixed(1)+','+wExit.y.toFixed(1)+') scale('+sc+')">'
@@ -2122,8 +2012,8 @@ function redraw() {
   }
   }
 
-  // Kerb edge handle
-  if (kVisible) {
+  // Kerb edge handle — same rule, Manual mode only.
+  if (kVisible && S.edgeInputMode === 'manual') {
   var kExit = (S.kLocked && S.kLockedExit) ? S.kLockedExit : p1;
   if(S.kLocked) {
     u+='<g transform="translate('+kExit.x.toFixed(1)+','+kExit.y.toFixed(1)+') scale('+sc+')">'
@@ -2726,7 +2616,6 @@ function resetForNext() {
 // fixed throughout; only the section below it swaps.
 function showMeasurementSections() {
   document.getElementById('ftr-el').style.display = 'flex';
-  document.getElementById('mat-sec-el').style.display = 'block';
   document.getElementById('submit-sec-el').style.display = 'block';
   document.getElementById('cal-status-box').style.display = 'block';
   document.getElementById('cal-panel').style.display = 'none';
@@ -2734,7 +2623,6 @@ function showMeasurementSections() {
 }
 function hideMeasurementSections() {
   document.getElementById('ftr-el').style.display = 'none';
-  document.getElementById('mat-sec-el').style.display = 'none';
   document.getElementById('submit-sec-el').style.display = 'none';
   document.getElementById('cal-status-box').style.display = 'none';
 }
