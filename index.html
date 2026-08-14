@@ -416,10 +416,10 @@ td.hi{color:white;font-weight:700;}
 
   <!-- Image canvas -->
   <!-- Manual vs. spoke-picker edge input mode — above the photo, not overlaid on it -->
-  <div id="edge-mode-toggle" style="display:none;justify-content:center;padding:6px 16px 0;">
-    <div style="display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:2px;gap:2px;">
-      <button id="mode-btn-manual" onclick="switchEdgeMode('manual')" style="border:none;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;">✋ Manual</button>
-      <button id="mode-btn-generate" onclick="switchEdgeMode('generate')" style="border:none;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;">🎯 Generate</button>
+  <div id="edge-mode-toggle" style="display:none;justify-content:center;padding:8px 16px 2px;">
+    <div style="display:inline-flex;background:rgba(120,120,128,0.16);border-radius:9px;padding:2px;gap:0;">
+      <button id="mode-btn-manual" onclick="switchEdgeMode('manual')" style="border:none;border-radius:7px;padding:5px 14px;font-size:12.5px;font-weight:590;letter-spacing:-0.01em;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;transition:background 0.15s,box-shadow 0.15s;">Manual</button>
+      <button id="mode-btn-generate" onclick="switchEdgeMode('generate')" style="border:none;border-radius:7px;padding:5px 14px;font-size:12.5px;font-weight:590;letter-spacing:-0.01em;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;transition:background 0.15s,box-shadow 0.15s;">Generate</button>
     </div>
   </div>
   <div class="vwrap" id="vwrap">
@@ -433,6 +433,7 @@ td.hi{color:white;font-weight:700;}
           <g id="g-spokes"></g>
           <g id="g-ui"></g>
           <g id="g-vp-marker"></g>
+          <g id="g-live-measure"></g>
         </g>
       </g>
     </svg>
@@ -488,7 +489,7 @@ td.hi{color:white;font-weight:700;}
         Replace
       </div>
     </div>
-    <div id="spoke-hint" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-size:13px;font-weight:700;padding:8px 14px;background:rgba(12,18,32,0.85);border-radius:10px;white-space:nowrap;z-index:5;"></div>
+    <div id="spoke-hint" style="display:none;position:absolute;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-size:14px;font-weight:600;letter-spacing:-0.01em;padding:9px 18px;background:rgba(255,255,255,0.14);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:0.5px solid rgba(255,255,255,0.18);border-radius:980px;white-space:nowrap;z-index:5;color:white;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></div>
     <!-- Property line corner knob — faded until tapped to activate -->
     <div id="prop-knob" style="display:none;position:absolute;top:10px;right:10px;pointer-events:auto;">
       <div onclick="togglePropertyLine()" id="prop-knob-btn" style="
@@ -910,6 +911,44 @@ td.hi{color:white;font-weight:700;}
 <input type="file" id="fin-gal" accept="image/*" style="display:none;" onchange="loadFile(event)">
 <input type="file" id="fin-cam" accept="image/*" capture="environment" style="display:none;" onchange="loadFile(event)">
 
+<!-- Live in-app camera — the only way a capture guide can actually be drawn
+     on screen WHILE framing the shot (a native camera app hand-off gives
+     the browser no access to overlay anything). Falls back to the native
+     camera (fin-cam above) automatically if getUserMedia is unavailable
+     or permission is denied. -->
+<div id="camera-modal" style="display:none;position:fixed;inset:0;z-index:200;background:#000;">
+  <video id="cam-video" autoplay playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"></video>
+  <svg id="cam-guide" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
+    <defs>
+      <pattern id="cam-hatch" width="3" height="3" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="3" stroke="#ffffff" stroke-opacity="0.4" stroke-width="0.6"/>
+      </pattern>
+    </defs>
+    <line x1="50" y1="0" x2="50" y2="100" stroke="white" stroke-opacity="0.5" stroke-width="0.25"/>
+    <line x1="0" y1="40" x2="100" y2="40" stroke="white" stroke-opacity="0.5" stroke-width="0.25"/>
+    <rect x="0" y="70" width="100" height="30" fill="white" fill-opacity="0.07"/>
+    <rect x="0" y="70" width="100" height="30" fill="url(#cam-hatch)"/>
+    <line x1="0" y1="70" x2="100" y2="70" stroke="white" stroke-opacity="0.55" stroke-width="0.3" stroke-dasharray="1.2 1"/>
+    <text x="50" y="82" font-size="3.6" fill="white" text-anchor="middle" font-weight="600">Avoid obstructions</text>
+    <text x="50" y="86.5" font-size="2.8" fill="#d0d3d9" text-anchor="middle">trees, poles, etc.</text>
+    <g id="cam-edge-lines">
+      <line x1="50" y1="40" x2="15" y2="100" stroke="white" stroke-opacity="0.55" stroke-width="0.3" stroke-dasharray="0.6 1.2" style="transition:opacity 0.2s;"/>
+      <line x1="50" y1="40" x2="85" y2="100" stroke="white" stroke-opacity="0.55" stroke-width="0.3" stroke-dasharray="0.6 1.2" style="transition:opacity 0.2s;"/>
+    </g>
+    <circle cx="50" cy="40" r="0.9" fill="white"/>
+    <text x="52.5" y="41" font-size="3" fill="white" font-weight="600">Footpath end point</text>
+  </svg>
+  <div style="position:absolute;top:0;left:0;right:0;padding:16px;display:flex;justify-content:flex-end;pointer-events:auto;">
+    <div onclick="closeCameraModal()" style="width:38px;height:38px;border-radius:50%;background:rgba(12,18,32,0.7);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </div>
+  </div>
+  <div style="position:absolute;bottom:0;left:0;right:0;padding:28px;display:flex;justify-content:center;pointer-events:auto;">
+    <div id="cam-shutter" onclick="capturePhoto()" style="width:66px;height:66px;border-radius:50%;background:transparent;border:4px solid white;cursor:pointer;touch-action:manipulation;"></div>
+  </div>
+</div>
+<canvas id="cam-canvas" style="display:none;"></canvas>
+
 <script>
 // ─── CONFIG ────────────────────────────────────────────────────────────────────
 // After deploying your Apps Script, paste the web app URL here:
@@ -1265,10 +1304,16 @@ function refreshGeo() {
 function loadFile(e) {
   var f = e.target.files[0]; if (!f) return;
   S.imgMimeType = f.type || 'image/jpeg';
-
   var url = URL.createObjectURL(f);
   var im = new Image();
-  im.onload = function() {
+  im.onload = function() { finishImageLoad(im, url); e.target.value=''; };
+  im.src = url;
+}
+
+// Shared tail for both the gallery/native-camera file-input path and the
+// live in-app camera capture path below — everything from here on is
+// identical regardless of where the image came from.
+function finishImageLoad(im, url) {
     // Compress to max 1200px at load time so rawImgB64 is always small enough to store
     var MAX = 1200, Q = 0.82;
     var w = im.naturalWidth, h = im.naturalHeight;
@@ -1330,9 +1375,6 @@ function loadFile(e) {
       svg.addEventListener('pointerup',    onPU, { passive:true  });
       svg.addEventListener('pointercancel',onPU, { passive:true  });
       redraw();
-      e.target.value = '';
-  };
-  im.src = url;
 }
 
 function openReplaceMenu()  { document.getElementById('replace-modal').style.display='flex'; }
@@ -1342,9 +1384,58 @@ function closeReplaceModal(e) {
 }
 
 function openCameraWarning() { document.getElementById('camera-warning-modal').style.display='flex'; }
+var _camStream = null;
 function proceedToCamera() {
   document.getElementById('camera-warning-modal').style.display='none';
-  document.getElementById('fin-cam').click();
+  openLiveCamera();
+}
+// Live camera with the framing guide drawn on top — falls back to the
+// phone's native camera app (the old flow) if getUserMedia isn't available
+// or the person declines the permission prompt, so this never leaves
+// someone stuck with no way to take a photo at all.
+function openLiveCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById('fin-cam').click();
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: {ideal:1920}, height: {ideal:1080} }, audio: false })
+    .then(function(stream) {
+      _camStream = stream;
+      var video = document.getElementById('cam-video');
+      video.srcObject = stream;
+      document.getElementById('cam-edge-lines').style.opacity = '1'; // reset from any previous capture flash
+      document.getElementById('camera-modal').style.display = 'block';
+    })
+    .catch(function() {
+      document.getElementById('fin-cam').click(); // permission denied / no camera — fall back to native
+    });
+}
+function closeCameraModal() {
+  if (_camStream) { _camStream.getTracks().forEach(function(t){ t.stop(); }); _camStream = null; }
+  document.getElementById('camera-modal').style.display = 'none';
+}
+function capturePhoto() {
+  var video = document.getElementById('cam-video');
+  if (!video.videoWidth) return; // stream not ready yet — ignore a too-early tap
+  // Per request: only the dotted footpath-edge lines disappear at the
+  // moment of capture (brief confirmation flash) — the horizon line, hatch
+  // band, and end-point marker stay as they were. None of this guide is
+  // ever baked into the actual photo either way; it's drawn in a separate
+  // SVG layer on top of (not onto) the video.
+  document.getElementById('cam-edge-lines').style.opacity = '0';
+
+  var canvas = document.getElementById('cam-canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  var dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+  setTimeout(function() {
+    closeCameraModal();
+    var im = new Image();
+    im.onload = function() { finishImageLoad(im, dataUrl); };
+    im.src = dataUrl;
+  }, 200); // let the flash actually be visible before the modal closes
 }
 
 // ─── PROPERTY LINE GEOMETRY ───────────────────────────────────────────────────
@@ -1566,6 +1657,7 @@ function showMagnifier(contentPt, clientX, clientY) {
   // not just discovered after the fact.
   var fineEl = document.getElementById('mag-fine-spokes');
   if (S.spokeMode && S.edgeInputMode === 'generate') {
+    var edgeColor = S.spokeMode === 'w' ? '#39ff14' : '#ff10f0';
     var w = (1.2*totalScale/Z.scale).toFixed(2); // constant screen width regardless of mag zoom
     var fineSpokes = generateSpokes(SPOKE_STEP_MM);
     var nearest = null, nearestDist = Infinity;
@@ -1577,18 +1669,58 @@ function showMagnifier(contentPt, clientX, clientY) {
       var x1 = tx + S.vp.x*totalScale, y1 = ty + S.vp.y*totalScale;
       var x2 = tx + s.exit.x*totalScale, y2 = ty + s.exit.y*totalScale;
       var isNearest = (s === nearest);
-      var op = isNearest ? 0.95 : (s.thick ? 0.45 : 0.27);
+      var op = isNearest ? 0.95 : (s.thick ? 0.4 : 0.24);
       var sw = isNearest ? (w*2.4) : (s.thick ? (w*1.8) : w);
-      var color = isNearest ? (S.spokeMode==='w' ? '#39ff14' : '#ff10f0') : 'white';
-      return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-opacity="'+op+'" stroke-width="'+sw+'"/>';
+      return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+edgeColor+'" stroke-opacity="'+op+'" stroke-width="'+sw+'"/>';
     }).join('');
+    // Apple Measure-style live readout: once the building edge is already
+    // confirmed (spokeMode === 'k'), show the width AS IT WOULD COMMIT if
+    // released right now against the currently-highlighted candidate —
+    // updating continuously as the highlight moves, exactly like watching
+    // the number change while aiming Measure's second point.
+    if (S.spokeMode === 'k' && nearest) updateLiveMeasurement(nearest);
+    else clearLiveMeasurement();
   } else {
     fineEl.innerHTML = '';
+    clearLiveMeasurement();
   }
+}
+// Width between the CONFIRMED building edge and a candidate road-edge
+// spoke, at the same reference height the final committed width uses —
+// same formula as widthMMRaw(), just with a not-yet-committed candidate.
+function liveMeasureMM(candidateSpoke) {
+  var wX = lineX(S.wBx, S.kMY);
+  var kX = lineX(candidateSpoke.bx, S.kMY);
+  var raw = Math.abs(toWorldMM(wX, S.kMY) - toWorldMM(kX, S.kMY));
+  return Math.round(raw * S.scaleFactor);
+}
+function updateLiveMeasurement(candidateSpoke) {
+  var mm = liveMeasureMM(candidateSpoke);
+  var el = document.getElementById('g-live-measure');
+  if (!el) return;
+  var isc = 1/Z.scale;
+  var y = S.kMY;
+  var x1 = lineX(S.wBx, y), x2 = lineX(candidateSpoke.bx, y);
+  var midX = (x1+x2)/2;
+  var sw = (2*isc).toFixed(2), fontSz = (15*isc).toFixed(2);
+  el.innerHTML =
+      '<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y
+    + '" stroke="white" stroke-width="'+sw+'" stroke-dasharray="'+(5*isc)+' '+(4*isc)+'" opacity="0.9"/>'
+    + '<circle cx="'+x1+'" cy="'+y+'" r="'+(3*isc)+'" fill="white"/>'
+    + '<circle cx="'+x2+'" cy="'+y+'" r="'+(3*isc)+'" fill="white"/>'
+    + '<g transform="translate('+midX+','+(y-16*isc)+')">'
+    + '<rect x="'+(-38*isc)+'" y="'+(-14*isc)+'" width="'+(76*isc)+'" height="'+(28*isc)+'" rx="'+(8*isc)+'" fill="rgba(0,0,0,0.72)"/>'
+    + '<text x="0" y="'+(5*isc)+'" font-size="'+fontSz+'" font-weight="600" fill="white" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,sans-serif">'+mm+' mm</text>'
+    + '</g>';
+}
+function clearLiveMeasurement() {
+  var el = document.getElementById('g-live-measure');
+  if (el) el.innerHTML = '';
 }
 function hideMagnifier() {
   document.getElementById('magnifier').style.display = 'none';
   document.getElementById('mag-fine-spokes').innerHTML = '';
+  clearLiveMeasurement();
 }
 // True only for the single-finger interactions where fat-finger precision
 // actually matters — not panning (already coarse/deliberate) or no drag at all.
@@ -1628,13 +1760,15 @@ function generateSpokes(stepMM) {
 function updateSpokeHint() {
   var el = document.getElementById('spoke-hint');
   if (!el) return;
-  if (S.spokeMode === 'w') {
-    el.textContent = '👆 Tap the line on the BUILDING edge';
-    el.style.color = 'var(--building)';
+  if (S.edgeInputMode !== 'generate') { el.style.display = 'none'; return; }
+  if (!S.vp.locked) {
+    el.textContent = 'Locate horizon';
+    el.style.display = 'block';
+  } else if (S.spokeMode === 'w') {
+    el.textContent = 'Mark building edge';
     el.style.display = 'block';
   } else if (S.spokeMode === 'k') {
-    el.textContent = '👆 Tap the line on the ROAD/KERB edge';
-    el.style.color = 'var(--kerb)';
+    el.textContent = 'Mark road edge';
     el.style.display = 'block';
   } else {
     el.style.display = 'none';
@@ -1645,12 +1779,12 @@ function updateEdgeModeToggle() {
   var wrap = document.getElementById('edge-mode-toggle');
   if (!mb || !gb || !wrap) return;
   wrap.style.display = S.imgLoaded ? 'flex' : 'none';
-  var on  = { background:'var(--accent)', color:'#fff' };
-  var off = { background:'transparent',  color:'var(--muted)' };
+  var on  = { background:'#ffffff', color:'#000000', shadow:'0 1px 2px rgba(0,0,0,0.18)' };
+  var off = { background:'transparent', color:'rgba(235,235,245,0.6)', shadow:'none' };
   var m = S.edgeInputMode === 'manual' ? on : off;
   var g = S.edgeInputMode === 'generate' ? on : off;
-  mb.style.background = m.background; mb.style.color = m.color;
-  gb.style.background = g.background; gb.style.color = g.color;
+  mb.style.background = m.background; mb.style.color = m.color; mb.style.boxShadow = m.shadow;
+  gb.style.background = g.background; gb.style.color = g.color; gb.style.boxShadow = g.shadow;
 }
 function switchEdgeMode(mode) {
   S.edgeInputMode = mode;
@@ -2121,18 +2255,20 @@ function redraw() {
   if (pickingActive) {
     var thickW = (3*isc).toFixed(2), hitW = (28*isc).toFixed(2);
     var fontSz = (11*isc).toFixed(2);
+    var spokeColor = S.spokeMode === 'w' ? '#39ff14' : '#ff10f0';
     var sp = generateSpokes(SPOKE_THICK_MM).map(function(s) {
       var line = '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+s.exit.x+'" y2="'+s.exit.y
            + '" stroke="transparent" stroke-width="'+hitW+'"/>'
            + '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+s.exit.x+'" y2="'+s.exit.y
-           + '" stroke="white" stroke-opacity="0.36" stroke-width="'+thickW+'" pointer-events="none"/>';
+           + '" stroke="'+spokeColor+'" stroke-opacity="0.4" stroke-width="'+thickW+'" pointer-events="none"/>';
       var mLabel = (s.mm/1000).toFixed(s.mm % 1000 === 0 ? 0 : 1) + 'm';
-      var label = '<text x="'+s.exit.x+'" y="'+(s.exit.y - 6*isc)+'" font-size="'+fontSz+'" font-weight="700" fill="white" fill-opacity="0.33" text-anchor="middle" pointer-events="none">'+mLabel+'</text>';
+      var label = '<text x="'+s.exit.x+'" y="'+(s.exit.y - 6*isc)+'" font-size="'+fontSz+'" font-weight="700" fill="'+spokeColor+'" fill-opacity="0.4" text-anchor="middle" pointer-events="none">'+mLabel+'</text>';
       return line + label;
     }).join('');
     spokesEl.innerHTML = sp;
   } else {
     spokesEl.innerHTML = '';
+    clearLiveMeasurement();
   }
 
   // VP marker — own group, always full opacity, drawn every redraw() so it
@@ -2152,6 +2288,7 @@ function redraw() {
   }
 
   updateEdgeModeToggle();
+  updateSpokeHint();
 }
 
 // ─── PROPERTY LINE TOGGLE ─────────────────────────────────────────────────────
