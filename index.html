@@ -114,30 +114,16 @@ body{
 .icon-btn-sm.active{background:rgba(59,130,246,0.15);border-color:var(--accent);color:var(--accent);}
 
 /* ── IMAGE AREA ── */
-#scrub-slider{
-  -webkit-appearance:none; appearance:none; outline:none; cursor:pointer;
-}
-#scrub-slider::-webkit-slider-runnable-track{
-  height:44px; border-radius:12px; background:rgba(12,18,32,0.55);
-}
-#scrub-slider::-webkit-slider-thumb{
-  -webkit-appearance:none; width:6px; height:34px; margin-top:5px;
-  border-radius:3px; background:#ffd60a; cursor:pointer;
-}
-#scrub-slider::-moz-range-track{
-  height:44px; border-radius:12px; background:rgba(12,18,32,0.55);
-}
-#scrub-slider::-moz-range-thumb{
-  width:6px; height:34px; border:none; border-radius:3px; background:#ffd60a; cursor:pointer;
-}
+/* Rotary-dial scrubber — drawn on canvas, see paintDial() */
+#scrub-canvas { background: rgba(6,10,18,0.88); }
 .vwrap{
   position:relative;width:100%;margin:8px 0;
   background:#000;overflow:hidden;
   border-top:1px solid var(--border);border-bottom:1px solid var(--border);flex-shrink:0;touch-action:none;
 }
-#svg{display:block;touch-action:none;width:100%;height:auto;}
+#svg{display:block;touch-action:none;width:100%;height:100%;}
 .empty{
-  min-height:280px;display:flex;flex-direction:column;
+  min-height:280px;height:100%;display:flex;flex-direction:column;
   align-items:center;justify-content:center;
   color:var(--muted);gap:18px;
 }
@@ -164,7 +150,7 @@ body{
 }
 .pill-btn:active{color:var(--text);}
 .ovr{
-  position:absolute;bottom:10px;right:10px;
+  position:absolute;top:10px;right:10px;
   display:flex;align-items:center;gap:8px;pointer-events:none;
 }
 .icon-btn{
@@ -224,14 +210,14 @@ body{
 /* ── SUBMIT ── */
 .submit-sec{padding:14px 18px 16px;}
 .btn-submit{
-  background:var(--text);color:#0c1220;border:none;
+  background:var(--surface);color:var(--text);border:1px solid var(--border);
   border-radius:var(--r);padding:14px;font-size:15px;
   font-weight:800;cursor:pointer;touch-action:manipulation;
   width:100%;font-family:inherit;letter-spacing:0.3px;
-  transition:opacity 0.15s,transform 0.1s;
+  transition:opacity 0.15s,transform 0.1s,background 0.15s;
 }
 .btn-submit:disabled{opacity:0.4;cursor:not-allowed;}
-.btn-submit:active:not(:disabled){opacity:0.85;transform:scale(0.99);}
+.btn-submit:active:not(:disabled){opacity:0.85;transform:scale(0.99);background:var(--surface2);}
 .status-msg{
   font-size:12px;color:var(--muted);text-align:center;
   margin-top:6px;min-height:16px;transition:color 0.2s;
@@ -396,6 +382,21 @@ td.hi{color:white;font-weight:700;}
       <div class="hdr-user" id="hdr-user-name">—</div>
     </div>
     <div class="hdr-actions">
+      <!-- Unified Touch / Dial sliding notch — controls both edge input mode
+           and assist method in one place. Always visible in the header. -->
+      <div id="assist-notch" onclick="toggleAssistMethodIcon()"
+        style="display:flex;align-items:center;background:rgba(120,120,128,0.18);border-radius:20px;padding:3px;cursor:pointer;touch-action:manipulation;position:relative;user-select:none;">
+        <div id="assist-notch-thumb"
+          style="position:absolute;top:3px;bottom:3px;left:3px;border-radius:16px;
+          background:#fff;transition:transform 0.2s cubic-bezier(0.34,1.4,0.64,1),width 0.15s;
+          pointer-events:none;"></div>
+        <span id="assist-opt-touch"
+          style="position:relative;z-index:1;padding:6px 14px;font-size:12px;font-weight:600;
+          line-height:1;white-space:nowrap;transition:color 0.15s;color:#000;">Touch</span>
+        <span id="assist-opt-dial"
+          style="position:relative;z-index:1;padding:6px 14px;font-size:12px;font-weight:600;
+          line-height:1;white-space:nowrap;transition:color 0.15s;color:rgba(255,255,255,0.55);">Dial</span>
+      </div>
       <div class="icon-btn-sm" onclick="openSettingsModal()" title="Settings">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="3"/>
@@ -431,23 +432,6 @@ td.hi{color:white;font-weight:700;}
   </div>
 
   <!-- Image canvas -->
-  <!-- Tiny toggle: which assist method drives Generate mode — touch+magnify
-       (existing, unchanged) or D-pad+scrubber (new). Lets the person try
-       both live and decide, per their request. Only relevant in Generate,
-       so hidden in Manual mode. -->
-  <div id="assist-method-toggle" style="display:none;justify-content:center;padding:8px 16px 0;">
-    <div style="display:inline-flex;background:rgba(120,120,128,0.16);border-radius:7px;padding:2px;gap:0;">
-      <button id="assist-btn-touch" onclick="switchAssistMethod('touch')" style="border:none;border-radius:5px;padding:4px 11px;font-size:11px;font-weight:590;letter-spacing:-0.01em;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;transition:background 0.15s,box-shadow 0.15s;">Touch</button>
-      <button id="assist-btn-buttons" onclick="switchAssistMethod('buttons')" style="border:none;border-radius:5px;padding:4px 11px;font-size:11px;font-weight:590;letter-spacing:-0.01em;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;transition:background 0.15s,box-shadow 0.15s;">Buttons</button>
-    </div>
-  </div>
-  <!-- Manual vs. spoke-picker edge input mode — above the photo, not overlaid on it -->
-  <div id="edge-mode-toggle" style="display:none;justify-content:center;padding:8px 16px 2px;">
-    <div style="display:inline-flex;background:rgba(120,120,128,0.16);border-radius:9px;padding:2px;gap:0;">
-      <button id="mode-btn-manual" onclick="switchEdgeMode('manual')" style="border:none;border-radius:7px;padding:5px 14px;font-size:12.5px;font-weight:590;letter-spacing:-0.01em;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;transition:background 0.15s,box-shadow 0.15s;">Manual</button>
-      <button id="mode-btn-generate" onclick="switchEdgeMode('generate')" style="border:none;border-radius:7px;padding:5px 14px;font-size:12.5px;font-weight:590;letter-spacing:-0.01em;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;transition:background 0.15s,box-shadow 0.15s;">Generate</button>
-    </div>
-  </div>
   <div class="vwrap" id="vwrap">
     <svg id="svg" style="display:none;" xmlns="http://www.w3.org/2000/svg">
       <g id="zoom-group">
@@ -473,13 +457,10 @@ td.hi{color:white;font-weight:700;}
          magnifier additionally draws the full 100mm-resolution spokes
          directly (mag-fine-spokes), so precision detail only appears where
          it's actually needed. -->
-    <div id="magnifier" style="display:none;position:fixed;width:190px;height:190px;border-radius:50%;border:3px solid white;box-shadow:0 6px 20px rgba(0,0,0,0.55);overflow:hidden;pointer-events:none;z-index:50;background:#000;">
-      <svg width="190" height="190" viewBox="0 0 190 190">
+    <div id="magnifier" style="display:none;position:fixed;width:230px;height:230px;border-radius:50%;border:3px solid white;box-shadow:0 6px 20px rgba(0,0,0,0.55);overflow:hidden;pointer-events:none;z-index:50;background:#000;">
+      <svg width="230" height="230" viewBox="0 0 230 230">
         <g id="mag-use-wrap"><use href="#content-root"/></g>
         <g id="mag-fine-spokes"></g>
-        <line x1="95" y1="0" x2="95" y2="190" stroke="rgba(255,70,70,0.75)" stroke-width="1"/>
-        <line x1="0" y1="95" x2="190" y2="95" stroke="rgba(255,70,70,0.75)" stroke-width="1"/>
-        <circle cx="95" cy="95" r="6" fill="none" stroke="rgba(255,70,70,0.9)" stroke-width="1.5"/>
       </svg>
     </div>
     <div class="empty" id="empty">
@@ -521,52 +502,29 @@ td.hi{color:white;font-weight:700;}
     </div>
 
     <!-- Buttons-assist: D-pad (horizon step) — compact inverted-T, Save to
-         its right. Only shown in Generate + Buttons + before horizon lock. -->
+         its right. Only shown in Generate + Buttons + before horizon lock.
+         Press-and-hold repeats the nudge (see startNudgeRepeat), so a long
+         press keeps moving the horizon rather than needing repeated taps. -->
     <div id="dpad-panel" style="display:none;position:absolute;left:16px;right:16px;bottom:14px;pointer-events:auto;align-items:center;justify-content:center;gap:8px;z-index:6;">
       <div style="display:flex;background:rgba(12,18,32,0.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:0.5px solid rgba(255,255,255,0.12);border-radius:12px;padding:6px;gap:4px;">
         <div style="display:flex;flex-direction:column;gap:3px;">
-          <button onclick="nudgeVPBtn(0,-1)" style="width:34px;height:17px;border-radius:6px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
+          <button onpointerdown="startNudgeRepeat(0,-1)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:34px;height:17px;border-radius:6px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>
           </button>
-          <button onclick="nudgeVPBtn(0,1)" style="width:34px;height:17px;border-radius:6px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
+          <button onpointerdown="startNudgeRepeat(0,1)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:34px;height:17px;border-radius:6px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
           </button>
         </div>
-        <button onclick="nudgeVPBtn(-1,0)" style="width:34px;height:38px;border-radius:8px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
+        <button onpointerdown="startNudgeRepeat(-1,0)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:34px;height:38px;border-radius:8px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
-        <button onclick="nudgeVPBtn(1,0)" style="width:34px;height:38px;border-radius:8px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">
+        <button onpointerdown="startNudgeRepeat(1,0)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:34px;height:38px;border-radius:8px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
         </button>
       </div>
-      <button onclick="saveHorizonButtons()" style="height:50px;padding:0 16px;border-radius:12px;border:none;background:rgba(255,255,255,0.14);color:#e5e5ea;font-size:13px;font-weight:700;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,sans-serif;touch-action:manipulation;">Save</button>
-    </div>
-
-    <!-- Buttons-assist: horizontal scrubber (building/road edge steps) —
-         a styled range input steps through the same fine spoke set touch
-         mode uses, live-previewing the candidate line (and, for the road
-         edge, the live measurement) as it moves. Save commits it. -->
-    <div id="scrub-panel" style="display:none;position:absolute;left:16px;right:16px;bottom:14px;pointer-events:auto;align-items:center;justify-content:center;gap:8px;z-index:6;">
-      <input id="scrub-slider" type="range" min="0" max="10" value="5" step="1" oninput="onScrub()"
-        style="flex:1;height:44px;accent-color:#ffd60a;background:rgba(12,18,32,0.55);border-radius:12px;">
-      <button onclick="saveScrub()" style="height:44px;padding:0 16px;border-radius:12px;border:none;background:rgba(255,255,255,0.14);color:#e5e5ea;font-size:13px;font-weight:700;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,sans-serif;touch-action:manipulation;flex-shrink:0;">Save</button>
     </div>
 
     <!-- Property line corner knob — faded until tapped to activate -->
-    <div id="prop-knob" style="display:none;position:absolute;top:10px;right:10px;pointer-events:auto;">
-      <div onclick="togglePropertyLine()" id="prop-knob-btn" style="
-        width:44px;height:44px;border-radius:50%;
-        background:rgba(168,85,247,0.18);
-        border:2px dashed rgba(168,85,247,0.45);
-        display:flex;align-items:center;justify-content:center;
-        cursor:pointer;touch-action:manipulation;
-        transition:background 0.2s,border 0.2s;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(168,85,247,0.7)" stroke-width="2.5">
-          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-          <polyline points="9 22 9 12 15 12 15 22"/>
-        </svg>
-      </div>
-    </div>
     <!-- Offset width display — shown only when property line is active -->
     <div id="offset-badge" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);pointer-events:none;">
       <div style="background:rgba(168,85,247,0.85);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700;color:white;white-space:nowrap;">
@@ -585,30 +543,17 @@ td.hi{color:white;font-weight:700;}
   </div>
   <p class="hint" id="hint" style="display:none;">👆 tap a knob to lock it · drag to move</p>
 
-  <!-- Measurement row -->
-  <div id="cal-status-box" style="margin:8px 18px 0;">
-    <div id="cal-status-uncalibrated" style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
-      <span style="font-size:13px;color:var(--muted);">Not calibrated for this phone</span>
-      <button onclick="openCalModal()" style="background:var(--accent);color:white;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;touch-action:manipulation;">Add Calibration</button>
-    </div>
-    <div id="cal-status-calibrated" style="display:none;align-items:center;justify-content:space-between;gap:10px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.3);border-radius:12px;padding:12px 14px;">
-      <span style="font-size:13px;color:var(--success);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">Calibrated ✓
-        <select id="cal-method-select" onchange="setCalMethodChoice(this.value)" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;font-family:inherit;">
-          <option value="method1">Method 1</option>
-          <option value="method2">Method 2</option>
-        </select>
-        <strong id="cal-status-scale">1.00×</strong>
-      </span>
-      <button onclick="openCalModal()" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;touch-action:manipulation;">Recalibrate</button>
-    </div>
+  <!-- Rotary dial scrubber — outside vwrap so overflow:hidden never clips it.
+       Sits between the photo and the Back/Next bar, visible only in Generate +
+       Buttons mode once the horizon is locked. -->
+  <div id="scrub-panel" style="display:none;margin:8px 16px 0;touch-action:none;">
+    <canvas id="scrub-canvas" height="48"
+      style="width:100%;height:48px;border-radius:10px;display:block;touch-action:none;cursor:ew-resize;"
+      onpointerdown="onDialPD(event)" onpointermove="onDialPM(event)"
+      onpointerup="onDialPU(event)" onpointercancel="onDialPU(event)"></canvas>
   </div>
 
   <div class="ftr" id="ftr-el">
-    <div class="ftr-r1">
-      <span class="flbl">Footpath width (mm)</span>
-      <div class="vpill"><span class="vval" id="w-val">—</span></div>
-    </div>
-
     <!-- Offset measurement row — only visible when property line is active -->
     <div id="offset-input-row" style="display:none;align-items:center;justify-content:space-between;margin-top:2px;padding:10px 0 6px;border-top:1px solid rgba(168,85,247,0.25);">
       <div style="display:flex;flex-direction:column;gap:3px;">
@@ -623,9 +568,20 @@ td.hi{color:white;font-weight:700;}
     </div>
   </div>
 
-  <!-- Submit -->
+  <!-- Guided 3-step nav (Locate horizon → Mark building edge → Mark road
+       edge) — shared by BOTH Touch and Buttons assist methods. Back always
+       steps back one stage and re-opens it for redo. Submit lives in this
+       SAME row too (swapping in for Next once all 3 steps are done, or
+       shown alone in Manual mode) — one consistent action row rather than
+       Submit sitting in its own separate row below. -->
+  <div id="guided-nav" style="display:none;gap:10px;padding:0 16px;margin-bottom:10px;">
+    <button id="guided-back-btn" onclick="goBackStep()" style="flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r);padding:14px;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation;font-family:inherit;">← Back</button>
+    <button id="guided-next-btn" onclick="goNextStep()" style="flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r);padding:14px;font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation;font-family:inherit;">Next →</button>
+    <button class="btn-submit" id="btn-submit" onclick="submitRecord()" style="flex:1;margin:0;width:auto;padding:14px;">SUBMIT</button>
+  </div>
+
+  <!-- Submit status/result — the button itself now lives in guided-nav above -->
   <div class="submit-sec" id="submit-sec-el">
-    <button class="btn-submit" id="btn-submit" onclick="submitRecord()">SUBMIT</button>
     <div class="status-msg" id="status-msg"></div>
     <div id="img-download-sec" style="display:none;padding:6px 0 0;"></div>
   </div>
@@ -687,8 +643,8 @@ td.hi{color:white;font-weight:700;}
       <div style="background:var(--surface);border-radius:var(--r);padding:14px;border:1px solid var(--border);margin-bottom:16px;">
         <svg viewBox="0 0 300 200" width="100%" style="max-width:260px;display:block;margin:0 auto;">
           <polygon points="20,190 280,190 175,68 125,68" fill="#101a2c" stroke="#253449" stroke-width="1"/>
-          <line x1="20" y1="190" x2="125" y2="68" stroke="#39ff14" stroke-width="3" stroke-linecap="round"/>
-          <line x1="280" y1="190" x2="175" y2="68" stroke="#ff10f0" stroke-width="3" stroke-linecap="round"/>
+          <line x1="20" y1="190" x2="125" y2="68" stroke="#ffd60a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="280" y1="190" x2="175" y2="68" stroke="#ffd60a" stroke-width="3" stroke-linecap="round"/>
           <rect x="93" y="116" width="114" height="26" rx="2" fill="#f8fafc" stroke="#e879f9" stroke-width="2.5"/>
           <text x="150" y="134" font-size="12" font-weight="800" fill="#0c1220" text-anchor="middle">A4</text>
           <rect x="131" y="150" width="38" height="62" rx="7" fill="#162032" stroke="#f0f4f8" stroke-width="2"/>
@@ -1033,7 +989,7 @@ var S = {
   // Property line (building offset) — activated by tapping corner knob
   pActive:false, pBx:0, pZY:0, pLocked:false, pLockedExit:null, pLockedBx:null, pLockedZY:null,
   eyeH:1200, scaleFactor:1.0, calMethod1:null, calMethod2:null, focal:0,
-  drag:null, _lp:{x:0,y:0}, startP:{x:0,y:0}, moved:false, spokeMode:null, edgeInputMode:'manual', _liveSpokeP:null, assistMethod:'touch',
+  drag:null, _lp:{x:0,y:0}, startP:{x:0,y:0}, moved:false, spokeMode:null, edgeInputMode:'manual', _liveSpokeP:null, _selectedSpoke:null, assistMethod:'touch', wPicked:false, kPicked:false,
   // A4-sheet calibration mode (Method 2) — two tapped points on the sheet's edges
   aMode:false, aPts:[],
   recs:[], imgLoaded:false,
@@ -1319,6 +1275,8 @@ function startMain() {
   showPage('pg-main');
   document.getElementById('hdr-user-name').textContent = U.name;
   updateProcessButtonVisibility();
+  updateAssistMethodToggle();
+  applyFixedFrameHeight();
 
   // eyeH is always derived fresh from height (never cached per phone-model —
   // see computeEyeHFromHeightCM). Method 1 and Method 2 each store their own
@@ -1362,6 +1320,28 @@ function refreshGeo() {
   }, function() {});
 }
 
+// ─── FIXED ANNOTATION FRAME ────────────────────────────────────────────────
+// The on-screen photo box stays the same size no matter what photo gets
+// loaded — D-pad, scrubber, magnifier and every other control anchored to
+// this box then sit in a consistent place across different photos, instead
+// of jumping around because one photo happened to be a different shape.
+// The SVG's internal coordinate system still maps 1:1 to the actual photo
+// pixels (set separately, per-photo, in finishImageLoad) — this only fixes
+// the CSS box it's displayed inside; a differently-shaped photo letterboxes
+// within it (like a video player) rather than being cropped or distorted.
+function applyFixedFrameHeight() {
+  var wrap = document.getElementById('vwrap');
+  if (!wrap) return;
+  var w = wrap.clientWidth || window.innerWidth;
+  var targetH = Math.round(w * 4/3);           // portrait ~3:4, matches typical footpath photos
+  // Calibration status and the footpath-width readout no longer live on
+  // this screen (calibration moved to the header icon; width now shows
+  // live in the photo during annotation) — that freed real vertical space,
+  // so the photo can claim more of the viewport than before.
+  var maxH = Math.round(window.innerHeight * 0.74);
+  wrap.style.height = Math.min(targetH, maxH) + 'px';
+}
+
 // ─── FILE LOADING ──────────────────────────────────────────────────────────────
 function loadFile(e) {
   var f = e.target.files[0]; if (!f) return;
@@ -1391,8 +1371,14 @@ function finishImageLoad(im, url) {
     console.log('[FP] Image stored, size:', S.rawImgB64.length);
       var wrap = document.getElementById('vwrap');
       S.W = wrap.clientWidth;
+      // Coordinate system MUST stay 1:1 with the photo's own pixels — every
+      // measurement (vp, edge lines, calibration) depends on that mapping
+      // being exact. What's "fixed" is the on-screen BOX (set once in CSS/JS
+      // below, independent of this photo), not the coordinate system itself;
+      // the SVG letterboxes to fit, the same way a video player handles
+      // clips of different aspect ratios without cropping their content.
       S.H = Math.floor(S.W * im.naturalHeight / im.naturalWidth);
-      wrap.style.height = S.H + 'px';
+      applyFixedFrameHeight(); // sets wrap's fixed on-screen height once
 
       S.focal = S.W / (2 * Math.tan(28 * Math.PI / 180));
 
@@ -1407,6 +1393,7 @@ function finishImageLoad(im, url) {
       S.kBx = clampBx(S.kBx, S.kMY);
       S.wLocked = false; S.kLocked = false;
       S.spokeMode = null; S.edgeInputMode = 'generate'; // Generate is now the default — switch to Manual via the notch if needed
+      S.wPicked = false; S.kPicked = false;
       // Reset property line — stays inactive for each new image
       S.pActive = false; S.pLocked = false; S.pLockedExit = null; S.pLockedBx = null; S.pLockedZY = null;
       S.pBx = S.W * 0.5; S.pZY = S.H * 0.4; // default position (top-centre)
@@ -1422,7 +1409,6 @@ function finishImageLoad(im, url) {
       document.getElementById('img-actions').style.display  = 'block';
       document.getElementById('ovr').style.display          = 'flex';
       document.getElementById('hint').style.display         = 'block';
-      document.getElementById('prop-knob').style.display    = 'block';
       svg.style.display = 'block';
       S.imgLoaded = true;
       hideDownloadBanner();
@@ -1432,10 +1418,15 @@ function finishImageLoad(im, url) {
       svg.removeEventListener('pointermove',  onPM);
       svg.removeEventListener('pointerup',    onPU);
       svg.removeEventListener('pointercancel',onPU);
-      svg.addEventListener('pointerdown',  onPD, { passive:true  });
+      svg.addEventListener('pointerdown',  onPD, { passive:false });
       svg.addEventListener('pointermove',  onPM, { passive:false });
-      svg.addEventListener('pointerup',    onPU, { passive:true  });
-      svg.addEventListener('pointercancel',onPU, { passive:true  });
+      svg.addEventListener('pointerup',    onPU, { passive:false });
+      svg.addEventListener('pointercancel',onPU, { passive:false });
+
+      // Show "Locate horizon" immediately — no tap required.
+      // updateEdgeModeToggle calls updateSpokeHint which shows the pill
+      // based on current state (VP unlocked → "Locate horizon").
+      updateEdgeModeToggle();
       redraw();
 }
 
@@ -1690,56 +1681,62 @@ function distPointToSegment(p, a, b) {
 // zoomed preview bubble offset above the fingertip while it's held down.
 // Position it using content-root (untransformed) so it's correct at any
 // pan/zoom level, and clamp on-screen so it never goes off the viewport.
-var MAG_SIZE = 190, MAG_FACTOR = 2.5;
+var MAG_SIZE = 230, MAG_FACTOR = 2.2;
 function showMagnifier(contentPt, clientX, clientY) {
   var mag = document.getElementById('magnifier');
   mag.style.display = 'block';
-  var OFFSET = 100; // px above the fingertip
+  var OFFSET = 100;
   var left = clientX - MAG_SIZE/2;
   var top  = clientY - MAG_SIZE - OFFSET;
-  if (top < 6) top = clientY + OFFSET; // finger near top of screen — show below instead
+  if (top < 6) top = clientY + OFFSET;
   left = Math.max(6, Math.min(window.innerWidth  - MAG_SIZE - 6, left));
   top  = Math.max(6, Math.min(window.innerHeight - MAG_SIZE - 6, top));
   mag.style.left = left + 'px';
   mag.style.top  = top + 'px';
 
+  var fineSpokes = (S.spokeMode && S.edgeInputMode === 'generate') ? generateSpokes(SPOKE_STEP_MM) : [];
+
+  // Step 1: nearest spoke to the raw finger position
+  var nearest = nearestSpokeAt(contentPt, fineSpokes);
+
+  // Step 2: snap viewCenter onto that spoke's line — the magnifier centres
+  // here, so the selected spoke always passes through dead centre of the loupe.
+  var viewCenter = contentPt;
+  if (nearest) {
+    var a = S.vp, b = nearest.exit;
+    var dx = b.x-a.x, dy = b.y-a.y, len2 = dx*dx+dy*dy;
+    var t = len2 ? Math.max(0, Math.min(1, ((contentPt.x-a.x)*dx+(contentPt.y-a.y)*dy)/len2)) : 0;
+    viewCenter = { x: a.x + t*dx, y: a.y + t*dy };
+    // Re-confirm from viewCenter (which IS on spoke A) so the stored spoke
+    // is guaranteed identical to the visually centred one.
+    nearest = nearestSpokeAt(viewCenter, fineSpokes) || nearest;
+  }
+
+  // Step 3: store the centred spoke as THE selection. This is what commits.
+  // The finger position is irrelevant from here — the centred line IS the
+  // selection, and it changes as you move the magnifier, not as you lift.
+  S._selectedSpoke = nearest || null;
+
   var totalScale = Z.scale * MAG_FACTOR;
-  var tx = MAG_SIZE/2 - contentPt.x * totalScale;
-  var ty = MAG_SIZE/2 - contentPt.y * totalScale;
+  var tx = MAG_SIZE/2 - viewCenter.x * totalScale;
+  var ty = MAG_SIZE/2 - viewCenter.y * totalScale;
   document.getElementById('mag-use-wrap').setAttribute('transform', 'translate('+tx+','+ty+') scale('+totalScale+')');
 
-  // Fine 100mm spokes, drawn directly in the magnifier's own coordinate
-  // space (not cloned from the main view, which only shows the coarse
-  // 500mm set) — full precision exactly where there's room to use it,
-  // using the SAME transform as the photo clone above so they align.
-  // The spoke nearest the crosshair (dead centre of the loupe = exactly
-  // where the fingertip is, per the offset math above) is highlighted
-  // bright white — that's the one that will actually get picked if the
-  // finger lifts right now, so the selection is visible BEFORE releasing,
-  // not just discovered after the fact.
   var fineEl = document.getElementById('mag-fine-spokes');
-  if (S.spokeMode && S.edgeInputMode === 'generate') {
-    var edgeColor = S.spokeMode === 'w' ? '#39ff14' : '#ff10f0';
-    var w = (1.2*totalScale/Z.scale).toFixed(2); // constant screen width regardless of mag zoom
-    var fineSpokes = generateSpokes(SPOKE_STEP_MM);
-    var nearest = null, nearestDist = Infinity;
-    fineSpokes.forEach(function(s) {
-      var d = distPointToSegment(contentPt, S.vp, s.exit);
-      if (d < nearestDist) { nearestDist = d; nearest = s; }
-    });
+  if (fineSpokes.length) {
+    var edgeColor = '#ffd60a';
+    var w = (1.2*totalScale/Z.scale).toFixed(2);
     fineEl.innerHTML = fineSpokes.map(function(s) {
       var x1 = tx + S.vp.x*totalScale, y1 = ty + S.vp.y*totalScale;
       var x2 = tx + s.exit.x*totalScale, y2 = ty + s.exit.y*totalScale;
       var isNearest = (s === nearest);
-      var op = isNearest ? 0.95 : (s.thick ? 0.4 : 0.24);
-      var sw = isNearest ? (w*2.4) : (s.thick ? (w*1.8) : w);
-      return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+edgeColor+'" stroke-opacity="'+op+'" stroke-width="'+sw+'"/>';
+      var color = isNearest ? edgeColor : 'white';
+      var op = isNearest ? 1.0 : (s.thick ? 0.4 : 0.22);
+      var sw = isNearest ? (w*2.6) : (s.thick ? (w*1.8) : w);
+      return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2
+           + '" stroke="'+color+'" stroke-opacity="'+op+'" stroke-width="'+sw+'"/>';
     }).join('');
-    // Apple Measure-style live readout: once the building edge is already
-    // confirmed (spokeMode === 'k'), show the width AS IT WOULD COMMIT if
-    // released right now against the currently-highlighted candidate —
-    // updating continuously as the highlight moves, exactly like watching
-    // the number change while aiming Measure's second point.
+
     if (S.spokeMode === 'k' && nearest) updateLiveMeasurement(nearest);
     else clearLiveMeasurement();
   } else {
@@ -1764,15 +1761,16 @@ function updateLiveMeasurement(candidateSpoke) {
   var y = S.kMY;
   var x1 = lineX(S.wBx, y), x2 = lineX(candidateSpoke.bx, y);
   var midX = (x1+x2)/2;
-  var sw = (2*isc).toFixed(2), fontSz = (15*isc).toFixed(2);
+  var sw = (2.5*isc).toFixed(2), fontSz = (32*isc).toFixed(2);
+  var pillW = 76*isc, pillH = 46*isc, pillR = 14*isc;
   el.innerHTML =
       '<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y
-    + '" stroke="white" stroke-width="'+sw+'" stroke-dasharray="'+(5*isc)+' '+(4*isc)+'" opacity="0.9"/>'
-    + '<circle cx="'+x1+'" cy="'+y+'" r="'+(3*isc)+'" fill="white"/>'
-    + '<circle cx="'+x2+'" cy="'+y+'" r="'+(3*isc)+'" fill="white"/>'
-    + '<g transform="translate('+midX+','+(y-16*isc)+')">'
-    + '<rect x="'+(-38*isc)+'" y="'+(-14*isc)+'" width="'+(76*isc)+'" height="'+(28*isc)+'" rx="'+(8*isc)+'" fill="rgba(0,0,0,0.72)"/>'
-    + '<text x="0" y="'+(5*isc)+'" font-size="'+fontSz+'" font-weight="600" fill="white" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,sans-serif">'+mm+' mm</text>'
+    + '" stroke="white" stroke-width="'+sw+'" stroke-dasharray="'+(6*isc)+' '+(4*isc)+'" opacity="0.9"/>'
+    + '<circle cx="'+x1+'" cy="'+y+'" r="'+(6*isc)+'" fill="white"/>'
+    + '<circle cx="'+x2+'" cy="'+y+'" r="'+(6*isc)+'" fill="white"/>'
+    + '<g transform="translate('+midX+','+(y-24*isc)+')">'
+    + '<rect x="'+(-pillW)+'" y="'+(-pillH/2)+'" width="'+(pillW*2)+'" height="'+pillH+'" rx="'+pillR+'" fill="rgba(0,0,0,0.80)"/>'
+    + '<text x="0" y="'+(10*isc)+'" font-size="'+fontSz+'" font-weight="800" fill="white" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,sans-serif">'+mm+' mm</text>'
     + '</g>';
 }
 function clearLiveMeasurement() {
@@ -1783,13 +1781,19 @@ function hideMagnifier() {
   document.getElementById('magnifier').style.display = 'none';
   document.getElementById('mag-fine-spokes').innerHTML = '';
   S._liveSpokeP = null;
-  clearLiveMeasurement();
+  // S._selectedSpoke is intentionally NOT cleared here — hideMagnifier() is
+  // called at the top of onPU(), and the spoke commit block runs immediately
+  // after. Clearing it here would wipe the spoke the magnifier just resolved
+  // before the commit ever gets to use it, forcing a fallback to the release
+  // position — which is the bug. onPU clears it itself after committing.
   if (S.imgLoaded) redraw();
 }
 // True only for the single-finger interactions where fat-finger precision
-// actually matters — not panning (already coarse/deliberate) or no drag at all.
+// actually matters — not panning (already coarse/deliberate) or no drag at
+// all. Horizon (vp) is excluded: the marker itself is now large and
+// high-contrast enough to place accurately without magnifying it.
 function magnifierRelevant() {
-  return S.drag === 'vp' || S.drag === 'w' || S.drag === 'k' || S.drag === 'p' || S.drag === 'spoke';
+  return S.drag === 'w' || S.drag === 'k' || S.drag === 'p' || S.drag === 'spoke';
 }
 
 // ─── SPOKE PICKER ──────────────────────────────────────────────────────────────
@@ -1805,21 +1809,34 @@ var SPOKE_STEP_MM  = 100;
 var SPOKE_THICK_MM = 500;
 function generateSpokes(stepMM) {
   stepMM = stepMM || SPOKE_STEP_MM;
-  // Spacing is computed in real-world mm at the frame's bottom row, then
-  // converted to pixels — so it automatically widens/narrows correctly for
-  // this surveyor's calibrated eye height and this photo's horizon position,
-  // rather than a fixed pixel guess that's wrong for some photos.
-  var kH = (S.H - S.vp.y) > 0 ? S.eyeH / (S.H - S.vp.y) : 0; // mm per px at bottom row
+  var kH = (S.H - S.vp.y) > 0 ? S.eyeH / (S.H - S.vp.y) : 0;
   if (!(kH > 0)) kH = 1;
-  var overscan = 0.9; // go well past the frame edges (was 0.35) to cover very wide-angle edges
+  var overscan = 0.9;
   var pxHalfRange = S.W * (0.5 + overscan);
   var maxOffsetMM = Math.ceil((pxHalfRange * kH) / stepMM) * stepMM;
   var spokes = [];
   for (var mm = -maxOffsetMM; mm <= maxOffsetMM; mm += stepMM) {
     var bx = S.vp.x + mm / kH;
-    spokes.push({ bx: bx, exit: exitPoint(bx), mm: mm, thick: (Math.abs(Math.round(mm)) % SPOKE_THICK_MM === 0) });
+    spokes.push({
+      bx: bx, exit: exitPoint(bx), mm: mm,
+      thick: (Math.abs(Math.round(mm)) % SPOKE_THICK_MM === 0)
+    });
   }
   return spokes;
+}
+
+// The selected spoke is whichever one is currently centred in the magnifier.
+// It is stored in S._selectedSpoke and updated on every pointermove — finger
+// coordinates are never used to choose it. Moving your finger moves the
+// magnifier view, which moves the centred line, which changes the selection.
+// Releasing commits whatever is centred at that moment.
+function nearestSpokeAt(point, spokes) {
+  var best = null, bestDist = Infinity;
+  spokes.forEach(function(s) {
+    var d = distPointToSegment(point, S.vp, s.exit);
+    if (d < bestDist) { bestDist = d; best = s; }
+  });
+  return best;
 }
 function updateSpokeHint() {
   var el = document.getElementById('spoke-hint');
@@ -1852,49 +1869,89 @@ function updateSpokeHint() {
 // step you land back on.
 function redoSpokePicking() {
   S.spokeMode = 'w';
-  S._liveSpokeP = null;
+  S.wPicked = false; S.kPicked = false;
+  S._liveSpokeP = null; S._selectedSpoke = null;
   clearLiveMeasurement();
   updateSpokeHint();
   redraw();
 }
 function updateEdgeModeToggle() {
-  var mb = document.getElementById('mode-btn-manual'), gb = document.getElementById('mode-btn-generate');
-  var wrap = document.getElementById('edge-mode-toggle');
-  if (!mb || !gb || !wrap) return;
-  wrap.style.display = S.imgLoaded ? 'flex' : 'none';
-  var on  = { background:'#ffffff', color:'#000000', shadow:'0 1px 2px rgba(0,0,0,0.18)' };
-  var off = { background:'transparent', color:'rgba(235,235,245,0.6)', shadow:'none' };
-  var m = S.edgeInputMode === 'manual' ? on : off;
-  var g = S.edgeInputMode === 'generate' ? on : off;
-  mb.style.background = m.background; mb.style.color = m.color; mb.style.boxShadow = m.shadow;
-  gb.style.background = g.background; gb.style.color = g.color; gb.style.boxShadow = g.shadow;
-
+  // The old Manual/Generate notch above the photo is gone — edge mode is now
+  // controlled by the unified Touch/Dial notch in the header. Just propagate.
   updateAssistMethodToggle();
   syncDpadVisibility();
   syncScrubberVisibility();
+  updateSpokeHint();
+  updateGuidedNav();
 }
-// Tiny Touch/Buttons toggle — only meaningful inside Generate mode (Manual
-// mode is drag-only regardless, so the toggle hides there rather than
-// showing a choice that does nothing).
+// Header icon toggle between Touch (Option 1) and Buttons (Option 2). The
+// icon itself always shows and is clickable — the CHOICE only visibly
+// matters once in Generate mode with an image loaded, but there's no harm
+// in setting the preference ahead of that, so it's not conditionally hidden
+// the way the old above-photo pill was (which was easy to miss entirely).
 function updateAssistMethodToggle() {
-  var tb = document.getElementById('assist-btn-touch'), bb = document.getElementById('assist-btn-buttons');
-  var wrap = document.getElementById('assist-method-toggle');
-  if (!tb || !bb || !wrap) return;
-  wrap.style.display = (S.imgLoaded && S.edgeInputMode === 'generate') ? 'flex' : 'none';
-  var on  = { background:'#ffffff', color:'#000000', shadow:'0 1px 2px rgba(0,0,0,0.18)' };
-  var off = { background:'transparent', color:'rgba(235,235,245,0.6)', shadow:'none' };
-  var t = S.assistMethod === 'touch' ? on : off;
-  var b = S.assistMethod === 'buttons' ? on : off;
-  tb.style.background = t.background; tb.style.color = t.color; tb.style.boxShadow = t.shadow;
-  bb.style.background = b.background; bb.style.color = b.color; bb.style.boxShadow = b.shadow;
+  var notch = document.getElementById('assist-notch');
+  var thumb = document.getElementById('assist-notch-thumb');
+  var optTouch = document.getElementById('assist-opt-touch');
+  var optDial  = document.getElementById('assist-opt-dial');
+  if (!notch || !thumb) return;
+
+  if (S.assistMethod === 'buttons') {
+    // Thumb slides to "Dial" side — measure its width from the Dial span
+    if (optDial) {
+      var w = optDial.offsetWidth || 60;
+      thumb.style.width = w + 'px';
+      var touchW = optTouch ? (optTouch.offsetWidth || 60) : 60;
+      thumb.style.transform = 'translateX(' + touchW + 'px)';
+    }
+    if (optTouch) optTouch.style.color = 'rgba(255,255,255,0.5)';
+    if (optDial)  optDial.style.color  = '#000';
+  } else {
+    // Thumb at "Touch" side
+    if (optTouch) {
+      var w2 = optTouch.offsetWidth || 60;
+      thumb.style.width = w2 + 'px';
+      thumb.style.transform = 'translateX(0)';
+    }
+    if (optTouch) optTouch.style.color = '#000';
+    if (optDial)  optDial.style.color  = 'rgba(255,255,255,0.5)';
+  }
+  syncDpadVisibility();
+  syncScrubberVisibility();
+}
+function toggleAssistMethodIcon() {
+  var next = S.assistMethod === 'touch' ? 'buttons' : 'touch';
+  // Switching to Dial also enables Generate mode (spokes); switching to Touch
+  // keeps whatever mode was set but typically stays in Generate.
+  if (next === 'buttons') switchEdgeMode('generate');
+  switchAssistMethod(next);
 }
 function switchAssistMethod(method) {
+  if (method === S.assistMethod) return;
   S.assistMethod = method;
   hideMagnifier();
   updateAssistMethodToggle();
   syncDpadVisibility();
   syncScrubberVisibility();
-  redraw();
+  updateSpokeHint();
+  if (S.imgLoaded) redraw();
+}
+// Shared reset used both by switchAssistMethod() above and (implicitly,
+// via the same fields) fresh image loads — puts the horizon back to
+// unlocked/default and clears every downstream edge pick.
+function resetEdgePickingState() {
+  S.vp.locked = false;
+  S.vp.x = S.W * 0.50; S.vp.y = S.H * 0.28;
+  S.spokeMode = null;
+  S.wPicked = false; S.kPicked = false;
+  S.wLocked = false; S.kLocked = false;
+  S.wLockedExit = null; S.wLockedBx = null; S.wLockedZY = null;
+  S.kLockedExit = null; S.kLockedBx = null; S.kLockedMY = null;
+  S.wZY = S.H * 0.55; S.kMY = S.H * 0.78;
+  S.wBx = clampBx(S.W * 0.82, S.wZY);
+  S.kBx = clampBx(S.W * 0.18, S.kMY);
+  S._liveSpokeP = null;
+  clearLiveMeasurement();
 }
 
 // ─── BUTTONS ASSIST: D-PAD (horizon step) ──────────────────────────────────
@@ -1910,15 +1967,30 @@ function nudgeVPBtn(dirX, dirY) {
   var step = Math.max(3, S.W * 0.012);
   nudgeVP(dirX * step, dirY * step);
 }
-function saveHorizonButtons() {
-  if (!S.imgLoaded || S.vp.locked) return;
-  S.vp.locked = true;
-  if (!S.wLocked && !S.kLocked) S.spokeMode = 'w';
-  updateSpokeHint();
-  syncDpadVisibility();
-  syncScrubberVisibility();
-  redraw();
+// Press-and-hold: fire once immediately (responsive single-tap feel), then
+// after a short pause keep firing on an interval until released — so
+// holding a D-pad arrow keeps moving the horizon instead of needing
+// repeated individual taps.
+var _nudgeTimeout = null, _nudgeInterval = null;
+function startNudgeRepeat(dirX, dirY) {
+  stopNudgeRepeat(); // clear any previous repeat still running, just in case
+  nudgeVPBtn(dirX, dirY);
+  _nudgeTimeout = setTimeout(function() {
+    _nudgeInterval = setInterval(function() { nudgeVPBtn(dirX, dirY); }, 60);
+  }, 350);
 }
+function stopNudgeRepeat() {
+  if (_nudgeTimeout)  { clearTimeout(_nudgeTimeout);   _nudgeTimeout = null; }
+  if (_nudgeInterval) { clearInterval(_nudgeInterval); _nudgeInterval = null; }
+}
+// Safety net — a touch release can sometimes land just outside the button
+// it started on (finger drifts slightly while held), which would skip that
+// button's own pointerup/pointerleave. A document-level listener guarantees
+// the repeat always stops rather than continuing indefinitely.
+document.addEventListener('pointerup', stopNudgeRepeat);
+document.addEventListener('pointercancel', stopNudgeRepeat);
+// Locking the horizon now happens only via the global Next button (see
+// goNextStep) — the D-pad itself just positions it live.
 
 // ─── BUTTONS ASSIST: SCRUBBER (building/road edge steps) ──────────────────
 var SCRUB_SPOKES = [];
@@ -1931,46 +2003,176 @@ function syncScrubberVisibility() {
   el.style.display = show ? 'flex' : 'none';
   if (show && S.spokeMode !== _lastScrubMode) {
     _lastScrubMode = S.spokeMode;
-    initScrubber();
+    // Defer one frame so the browser has reflowed after display:flex,
+    // giving canvas.offsetWidth a real value for paintDial's W calculation.
+    requestAnimationFrame(initScrubber);
   }
   if (!show) _lastScrubMode = null;
 }
+
+// ── ROTARY-DIAL SCRUBBER ──────────────────────────────────────────────────
+// Modelled on an analogue tuning dial (see the reference photos this was
+// built from): the yellow pointer is fixed at the centre of the widget and
+// never moves; dragging scrolls the tick-mark scale underneath it instead.
+// This replaces an earlier native <input type=range>, whose thumb was
+// bound to a small fixed-width track and could hit that track's own left/
+// right ends well before the actual useful spoke range was exhausted —
+// "stuck beyond the box" even though there was more to scrub through.
+// Spacing here is dial-only screen pixels (DIAL_PX_PER_100MM), independent
+// of the photo's own zoom level — this is a control, not part of the photo.
+// ── ROTARY DIAL — canvas-based ────────────────────────────────────────────────
+// Draws directly onto a <canvas> element. No CSS positioning, no overflow
+// clipping, no offsetWidth timing issues. The reference image (analog FM
+// tuner) is the design: numbers at top, ticks below, needle fixed at centre,
+// scale scrolls. Building-edge: ticks only (nothing to label against yet).
+// Road-edge: labels above major ticks showing the footpath width in mm.
+
+var DIAL_PX_PER_100MM = 28; // px per 100mm of lateral offset on the dial
+var _dial = { dragging:false, startClientX:0, startMM:0, mm:0 };
+
+function dialNearestSpoke(mm) {
+  var best = null, bestD = Infinity;
+  SCRUB_SPOKES.forEach(function(s) { var d = Math.abs(s.mm - mm); if (d < bestD) { bestD = d; best = s; } });
+  return best;
+}
+
+function paintDial() {
+  var canvas = document.getElementById('scrub-canvas');
+  if (!canvas || !SCRUB_SPOKES.length) return;
+  var dpr = window.devicePixelRatio || 1;
+  var W = canvas.offsetWidth || (window.innerWidth - 32);
+  var H = 48; // logical height in CSS px — matches the canvas height="" attribute
+  canvas.width  = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  var ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  // Background
+  ctx.fillStyle = 'rgba(6,10,18,0.92)';
+  ctx.fillRect(0, 0, W, H);
+
+  var cx = W / 2;  // centre x — where needle sits
+  var showLabels = (S.spokeMode === 'k');
+
+  // Draw each spoke tick relative to current _dial.mm
+  // Drag right → _dial.mm decreases (scale shifts right, lower mm values come into view)
+  // so spoke at spokeMM appears at: cx + (spokeMM - _dial.mm) / 100 * DIAL_PX_PER_100MM
+  SCRUB_SPOKES.forEach(function(s) {
+    var x = cx + (s.mm - _dial.mm) / 100 * DIAL_PX_PER_100MM;
+    if (x < -20 || x > W + 20) return; // off-screen
+
+    var isMajor = s.thick;
+    var isMid   = !isMajor && Math.abs(Math.round(s.mm)) % 200 === 0;
+
+    // Tick mark — grows from bottom
+    var tickH = isMajor ? 24 : (isMid ? 14 : 7);
+    var tickW = isMajor ? 2 : 1;
+    var alpha = isMajor ? 0.8 : (isMid ? 0.42 : 0.22);
+    ctx.fillStyle = 'rgba(255,255,255,' + alpha + ')';
+    ctx.fillRect(x - tickW/2, H - tickH, tickW, tickH);
+
+    // Label — only major ticks, only road-edge step, with top padding
+    if (showLabels && isMajor) {
+      var label = Math.round(liveMeasureMM(s)) + ' mm';
+      ctx.font = '700 10px -apple-system,BlinkMacSystemFont,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.fillText(label, x, 16); // 16px from top = adequate padding
+    }
+  });
+
+  // Directional arrows — very faint, just enough to suggest "slide this way"
+  ctx.save();
+  ctx.globalAlpha = 0.18;
+  ctx.fillStyle = 'white';
+  var ay = H / 2; // vertical centre
+  var aw = 8, ah = 12; // arrow dimensions
+  // Left arrow (◀) at 20% from left
+  var lx = W * 0.20;
+  ctx.beginPath(); ctx.moveTo(lx - aw/2, ay); ctx.lineTo(lx + aw/2, ay - ah/2); ctx.lineTo(lx + aw/2, ay + ah/2); ctx.closePath(); ctx.fill();
+  // Right arrow (▶) at 80% from left
+  var rx = W * 0.80;
+  ctx.beginPath(); ctx.moveTo(rx + aw/2, ay); ctx.lineTo(rx - aw/2, ay - ah/2); ctx.lineTo(rx - aw/2, ay + ah/2); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // Needle — fixed at centre, drawn last so it's always on top
+  var needleGrad = ctx.createLinearGradient(cx-1.5, 0, cx+1.5, 0);
+  needleGrad.addColorStop(0, '#ffd60a');
+  needleGrad.addColorStop(1, '#ffa500');
+  ctx.fillStyle = needleGrad;
+  ctx.fillRect(cx - 1.5, 0, 3, H);
+  // Glow
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,214,10,0.85)';
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = '#ffd60a';
+  ctx.fillRect(cx - 1.5, 0, 3, H);
+  ctx.restore();
+
+  // Fade edges so ticks don't hard-clip
+  var fadeW = 36;
+  var gL = ctx.createLinearGradient(0,0,fadeW,0);
+  gL.addColorStop(0,'rgba(6,10,18,0.95)');
+  gL.addColorStop(1,'rgba(6,10,18,0)');
+  ctx.fillStyle = gL; ctx.fillRect(0,0,fadeW,H);
+  var gR = ctx.createLinearGradient(W-fadeW,0,W,0);
+  gR.addColorStop(0,'rgba(6,10,18,0)');
+  gR.addColorStop(1,'rgba(6,10,18,0.95)');
+  ctx.fillStyle = gR; ctx.fillRect(W-fadeW,0,fadeW,H);
+}
+
 function initScrubber() {
   SCRUB_SPOKES = generateSpokes(SPOKE_STEP_MM);
-  var slider = document.getElementById('scrub-slider');
-  if (!slider || !SCRUB_SPOKES.length) return;
-  slider.min = 0; slider.max = SCRUB_SPOKES.length - 1;
-  var centerIdx = 0, bestD = Infinity;
-  SCRUB_SPOKES.forEach(function(s, i) { if (Math.abs(s.mm) < bestD) { bestD = Math.abs(s.mm); centerIdx = i; } });
-  slider.value = centerIdx;
-  onScrub();
+  if (!SCRUB_SPOKES.length) return;
+  var centerMM = 0, bestD = Infinity;
+  SCRUB_SPOKES.forEach(function(s) { if (Math.abs(s.mm) < bestD) { bestD = Math.abs(s.mm); centerMM = s.mm; } });
+  _dial.mm = centerMM;
+  paintDial();
+  applyDialSpoke(dialNearestSpoke(_dial.mm));
 }
-// Live preview only — nothing commits until Save. Reuses the exact same
-// updateLiveMeasurement() the touch+magnifier path uses, so the Apple
-// Measure-style readout behaves identically regardless of assist method.
-function onScrub() {
-  var slider = document.getElementById('scrub-slider');
-  if (!slider || !SCRUB_SPOKES.length) return;
-  var s = SCRUB_SPOKES[parseInt(slider.value, 10)];
+
+// Live select — moves the candidate line to this spoke's position.
+// Does NOT mark the edge as picked — only goNextStep does that.
+// bx is the spoke's x-position at y=S.H. exitPoint/lineX/liveMeasureMM
+// all expect this convention. wZY/kMY are handle heights for manual drag
+// mode only — not relevant here.
+function applyDialSpoke(s) {
   if (!s) return;
   if (S.spokeMode === 'w') {
-    S.wZY = Math.max(S.vp.y+30, Math.min(S.H-FENCE, S.H*0.55));
-    S.wBx = clampBx(lineX(s.bx, S.wZY), S.wZY);
+    S.wBx = s.bx;
     clearLiveMeasurement();
   } else if (S.spokeMode === 'k') {
-    S.kMY = Math.max(S.vp.y+30, Math.min(S.H-FENCE, S.H*0.78));
-    S.kBx = clampBx(lineX(s.bx, S.kMY), S.kMY);
+    S.kBx = s.bx;
     updateLiveMeasurement(s);
   }
   redraw();
 }
-function saveScrub() {
-  var slider = document.getElementById('scrub-slider');
-  if (!slider || !SCRUB_SPOKES.length) return;
-  var s = SCRUB_SPOKES[parseInt(slider.value, 10)];
-  if (!s) return;
-  commitEdgeSpoke(s);
-  syncScrubberVisibility(); // re-inits for the next edge if there is one
+function onDialPD(e) {
+  if (!SCRUB_SPOKES.length) return;
+  e.preventDefault();
+  _dial.dragging = true;
+  _dial.startClientX = e.clientX;
+  _dial.startMM = _dial.mm;
+  try { document.getElementById('scrub-canvas').setPointerCapture(e.pointerId); } catch(ex) {}
+}
+function onDialPM(e) {
+  if (!_dial.dragging) return;
+  e.preventDefault();
+  var dxPx = e.clientX - _dial.startClientX;
+  var mm = _dial.startMM + dxPx / (DIAL_PX_PER_100MM/100);
+  var minMM = SCRUB_SPOKES[0].mm, maxMM = SCRUB_SPOKES[SCRUB_SPOKES.length-1].mm;
+  mm = Math.max(minMM, Math.min(maxMM, mm));
+  _dial.mm = mm;
+  paintDial();
+  applyDialSpoke(dialNearestSpoke(mm));
+}
+function onDialPU(e) {
+  if (!_dial.dragging) return;
+  _dial.dragging = false;
+  // Snap to nearest spoke tick on release
+  var s = dialNearestSpoke(_dial.mm);
+  if (s) { _dial.mm = s.mm; paintDial(); }
+  try { document.getElementById('scrub-canvas').releasePointerCapture(e.pointerId); } catch(ex) {}
 }
 
 function switchEdgeMode(mode) {
@@ -1981,7 +2183,7 @@ function switchEdgeMode(mode) {
     if (!S.vp.locked) {
       if (S.assistMethod === 'touch') showToast('Lock the horizon point first, then edges will generate','error');
       // Buttons mode doesn't need this toast — the D-pad panel appears
-      // immediately below and IS how you lock the horizon in that mode.
+      // immediately below and IS how you position the horizon in that mode.
     } else if (!S.wLocked && !S.kLocked) {
       S.spokeMode = 'w';
     }
@@ -1992,36 +2194,115 @@ function switchEdgeMode(mode) {
   updateSpokeHint();
   redraw();
 }
-// Shared commit step for BOTH assist methods: touch (handleSpokeTap, on
-// finger release) and Buttons (saveScrub, on tapping Save) converge here so
-// the underlying edge-setting logic — and everything downstream of it
-// (redraw, hint text, toast) — only exists once.
-function commitEdgeSpoke(best) {
+
+// ─── GUIDED 3-STEP NAV (Back / Next) — shared by Touch and Buttons ────────
+// Commits the selected spoke as the current edge position.
+// bx is the spoke's x-position at y=S.H — same convention everywhere.
+// wZY/kMY are handle heights for manual drag mode only, not touched here.
+function selectEdgeCandidate(best) {
+  if (!best) return;
   if (S.spokeMode === 'w') {
-    S.wZY = Math.max(S.vp.y+30, Math.min(S.H-FENCE, S.H*0.55));
-    S.wBx = clampBx(lineX(best.bx, S.wZY), S.wZY);
-    S.spokeMode = 'k';
+    S.wBx = best.bx;
+    S.wPicked = true;
   } else if (S.spokeMode === 'k') {
-    S.kMY = Math.max(S.vp.y+30, Math.min(S.H-FENCE, S.H*0.78));
-    S.kBx = clampBx(lineX(best.bx, S.kMY), S.kMY);
-    S.spokeMode = null;
-    showToast('Both edges set — switch to Manual to fine-tune, then lock','success');
+    S.kBx = best.bx;
+    S.kPicked = true;
   }
-  updateSpokeHint();
   S._liveSpokeP = null;
-  clearLiveMeasurement();
+  S._selectedSpoke = null;
   redraw();
 }
 function handleSpokeTap(p) {
-  var spokes = generateSpokes();
-  var best = null, bestDist = Infinity;
-  spokes.forEach(function(sp) {
-    var d = distPointToSegment(p, S.vp, sp.exit);
-    if (d < bestDist) { bestDist = d; best = sp; }
-  });
+  // Same snap function as the live highlight (see nearestSpokeAt), evaluated
+  // at the release position — not a cached value from earlier in the drag.
+  // Whatever's nearest right now, at the moment of release, is the line.
+  var spokes = generateSpokes(SPOKE_STEP_MM);
+  var best = nearestSpokeAt(p, spokes);
+  if (!best) return;
+  var d = distPointToSegment(p, S.vp, best.exit);
   var hr = 1/Z.scale, TOL = 60;
-  if (!best || bestDist > TOL*hr) return; // tap too far from any spoke — ignore, let them try again
-  commitEdgeSpoke(best);
+  if (d > TOL*hr) return; // release too far from any spoke — ignore, let them try again
+  selectEdgeCandidate(best);
+}
+
+// horizon (not locked) → building (spokeMode 'w') → road (spokeMode 'k') →
+// done (spokeMode null, both picked). Manual mode has no guided step.
+function currentGuidedStep() {
+  if (S.edgeInputMode !== 'generate') return null;
+  if (!S.vp.locked) return 'horizon';
+  if (S.spokeMode === 'w') return 'building';
+  if (S.spokeMode === 'k') return 'road';
+  return 'done';
+}
+function goNextStep() {
+  var step = currentGuidedStep();
+  if (step === 'horizon') {
+    S.vp.locked = true;
+    S.spokeMode = 'w';
+  } else if (step === 'building') {
+    // Confirm whatever the dial/touch is currently showing as the building edge
+    S.wPicked = true;
+    S.spokeMode = 'k';
+  } else if (step === 'road') {
+    // Confirm whatever the dial/touch is currently showing as the road edge
+    S.kPicked = true;
+    S.spokeMode = null; // both done
+  } else if (step === 'done') {
+    submitRecord();
+    return;
+  }
+  clearLiveMeasurement();
+  updateSpokeHint();
+  redraw();
+}
+function goBackStep() {
+  var step = currentGuidedStep();
+  if (step === 'building') {
+    // back to horizon — re-open it, clear both edge picks (redoing the
+    // horizon can shift where every spoke lands, so a stale building/road
+    // pick from the old horizon position would be misleading)
+    S.vp.locked = false;
+    S.spokeMode = null;
+    S.wPicked = false; S.kPicked = false;
+  } else if (step === 'road') {
+    // back to building edge — re-open it for redo, road hasn't been set yet anyway
+    S.spokeMode = 'w';
+    S.wPicked = false; S.kPicked = false;
+  } else if (step === 'done') {
+    // back to road edge — re-open it for redo, building edge stays as-is
+    S.spokeMode = 'k';
+    S.kPicked = false;
+  }
+  // 'horizon' step: nothing before it in this exercise — Back is hidden there
+  S._liveSpokeP = null;
+  clearLiveMeasurement();
+  updateSpokeHint();
+  redraw();
+}
+function updateGuidedNav() {
+  var bar = document.getElementById('guided-nav');
+  var backBtn = document.getElementById('guided-back-btn');
+  var nextBtn = document.getElementById('guided-next-btn');
+  var submitBtn = document.getElementById('btn-submit');
+  if (!bar) return;
+  if (!S.imgLoaded) { bar.style.display = 'none'; return; }
+  bar.style.display = 'flex';
+  var step = currentGuidedStep(); // null in Manual mode
+  if (step === null) {
+    // Manual mode — Submit alone, same row, same size as everywhere else
+    if (backBtn) backBtn.style.display = 'none';
+    if (nextBtn) nextBtn.style.display = 'none';
+    if (submitBtn) submitBtn.style.display = 'block';
+    return;
+  }
+  if (backBtn) backBtn.style.display = (step === 'horizon') ? 'none' : 'block';
+  if (step === 'done') {
+    if (nextBtn) nextBtn.style.display = 'none';
+    if (submitBtn) submitBtn.style.display = 'block';
+  } else {
+    if (nextBtn) { nextBtn.style.display = 'block'; nextBtn.textContent = 'Next →'; }
+    if (submitBtn) submitBtn.style.display = 'none';
+  }
 }
 
 
@@ -2069,11 +2350,12 @@ function onPD(e) {
   var pXz = S.pActive ? lineX(S.pBx, S.pZY) : -9999;
   var pExit = S.pActive ? exitPoint(S.pBx) : {x:-9999,y:-9999};
   var isManual = S.edgeInputMode === 'manual';
-  // In Buttons-assist mode the horizon is controlled only by the D-pad —
-  // touching the photo shouldn't also move it, or the two input methods
-  // would fight each other.
-  var vpTouchable = !(S.edgeInputMode === 'generate' && S.assistMethod === 'buttons');
-  if     (vpTouchable && Math.hypot(p.x-S.vp.x,p.y-S.vp.y) < 50*hr)      S.drag='vp';
+  // Horizon is now touchable regardless of assist method — Buttons mode
+  // still has the D-pad for fine nudging, but dragging it directly on the
+  // photo works too, since there's no other control competing for that
+  // same touch (unlike building/road edge, which the scrubber alone
+  // drives in Buttons mode).
+  if     (Math.hypot(p.x-S.vp.x,p.y-S.vp.y) < 50*hr)                      S.drag='vp';
   else if(isManual && Math.hypot(p.x-wXz,   p.y-S.wZY)   < 70*hr)         S.drag='w';
   else if(isManual && Math.hypot(p.x-kXm,   p.y-S.kMY)   < 70*hr)         S.drag='k';
   else if(S.pActive && Math.hypot(p.x-pXz,   p.y-S.pZY)   < 70*hr)         S.drag='p';
@@ -2085,7 +2367,8 @@ function onPD(e) {
 
   if (!S.drag) return;
   if (magnifierRelevant()) showMagnifier(p, e.clientX, e.clientY);
-  try { e.target.setPointerCapture(e.pointerId); } catch(ex) {}
+  if (S.drag === 'spoke') { redraw(); }
+  try { document.getElementById('svg').setPointerCapture(e.pointerId); } catch(ex) {}
   S._lp = p; S._rawLp = raw;
 }
 
@@ -2110,14 +2393,13 @@ function onPM(e) {
   var dx=p.x-S._lp.x, dy=p.y-S._lp.y;
   if (!S.moved && Math.hypot(p.x-S.startP.x,p.y-S.startP.y)>14) S.moved=true;
   if (magnifierRelevant()) showMagnifier(p, e.clientX, e.clientY);
-  if (S.drag === 'spoke') { S._liveSpokeP = p; redraw(); }
 
   // ── Handle drag ──
   if (S.moved) {
     e.preventDefault();
     if (S.drag==='vp' && !S.vp.locked) {
       S.vp.x=Math.max(FENCE,Math.min(S.W-FENCE,p.x));
-      S.vp.y=Math.max(FENCE,Math.min(S.H*0.6,p.y));
+      S.vp.y=Math.max(FENCE,Math.min(S.H-FENCE,p.y));
     } else if (S.drag==='w' && !S.wLocked) {
       S.wZY=Math.max(S.vp.y+30,Math.min(S.H-FENCE,S.wZY+dy));
       var tX=lineX(S.wBx,S.wZY)+dx*2;
@@ -2158,8 +2440,13 @@ function onPU(e) {
     return;
   }
 
-  if (S.drag === 'spoke' && isTap) {
-    handleSpokeTap(toContent(svgRaw(e))); // release position, same hold-to-adjust reasoning as above
+  if (S.drag === 'spoke') {
+    // Commit the spoke that was centred in the magnifier at the last
+    // pointermove — stored in S._selectedSpoke by showMagnifier(). The
+    // finger position at release is never consulted. Whatever the magnifier
+    // was showing when you lifted is what commits.
+    if (S._selectedSpoke) selectEdgeCandidate(S._selectedSpoke);
+    S._selectedSpoke = null;
     if (Object.keys(_ptrs).length===0) { S.drag=null; S.moved=false; }
     return;
   }
@@ -2220,7 +2507,7 @@ function redraw() {
   var wXz=lineX(S.wBx,S.wZY), kXm=lineX(S.kBx,S.kMY);
   var wXc=lineX(S.wBx,S.kMY), kXc=lineX(S.kBx,S.kMY);
   var mm=widthMM();
-  document.getElementById('w-val').textContent    = mm||'—';
+  var wValEl = document.getElementById('w-val'); if (wValEl) wValEl.textContent = mm||'—';
   document.getElementById('side-lbl').textContent = S.wBx>S.kBx?'R':'L';
   // Use frozen bx when locked so line angle can't drift
   var wBxDraw = (S.wLocked && S.wLockedBx != null) ? S.wLockedBx : S.wBx;
@@ -2248,23 +2535,40 @@ function redraw() {
   var onMethod1 = method1El && method1El.style.display !== 'none';
   var inCalFlow = (S.aMode || calPanelOpen) && !onMethod1;
 
-  // Per-edge visibility while spoke-picking: the edge just confirmed should
-  // show immediately in its neon colour (that's the annotation feedback),
-  // while the edge still being picked stays hidden — only its spokes show,
-  // no stray default-guess line underneath them.
+  // Per-edge visibility: in Generate mode, a line is only ever drawn once
+  // it has actually been confirmed (spoke-picked or manually locked) — not
+  // merely "not currently being picked". The previous check only hid a line
+  // WHILE its own step was active, which meant BOTH default/stale lines sat
+  // visible during the horizon-locating step (spokeMode still null there),
+  // showing edges before the person had marked anything at all. Manual mode
+  // is unaffected — dragging needs both lines visible throughout.
+  // In Generate mode: each edge only draws as a persistent g-ui line once
+  // its picking step is complete. While actively picking, the live candidate
+  // is shown exclusively in g-spokes (the dial/touch overlay) — not here.
+  // This prevents the default wBx/kBx start position drawing a ghost line
+  // alongside the real candidate, which was causing the "3 lines" problem.
   var pickingActive = S.spokeMode && S.edgeInputMode === 'generate';
-  var wVisible = !(pickingActive && S.spokeMode === 'w');
-  var kVisible = !(pickingActive && (S.spokeMode === 'w' || S.spokeMode === 'k'));
+  var wPickingNow = S.spokeMode === 'w' && S.edgeInputMode === 'generate';
+  var kPickingNow = S.spokeMode === 'k' && S.edgeInputMode === 'generate';
+  // Show a confirmed edge as a solid line immediately after touch-commit
+  // (wPicked/kPicked=true), even while its picking step is still "active"
+  // (spokeMode not yet advanced by Next). Previously the line vanished
+  // between commit and Next because wPickingNow/pickingActive suppressed it.
+  // The ghost-line problem is now solved by the g-spokes layer being the
+  // only thing shown BEFORE commit — once picked, g-ui takes over.
+  var wVisible = (S.edgeInputMode !== 'generate') || S.wPicked || S.wLocked;
+  var kVisible = (S.edgeInputMode !== 'generate') || S.kPicked || S.kLocked;
 
-  // Frame outline — counter-scaled stroke (hidden during calibration or
-  // while either edge is still unconfirmed, see above)
+  // Frame outline — counter-scaled stroke (hidden during calibration, or in
+  // Generate mode until BOTH edges are actually confirmed — same stale-
+  // default bug as the edge lines themselves otherwise)
   var frameEl = document.getElementById('g-frame');
-  frameEl.setAttribute('d', (inCalFlow || pickingActive) ? '' : framePath(p0,p1));
+  frameEl.setAttribute('d', (inCalFlow || !(wVisible && kVisible)) ? '' : framePath(p0,p1));
   frameEl.setAttribute('stroke-width', (5*isc).toFixed(2));
 
   // depth grid — counter-scaled stroke
   var grid='';
-  if (!inCalFlow && !pickingActive) {
+  if (!inCalFlow && wVisible && kVisible) {
     for(var z=1000;z<=12000;z+=1000){
       var py=S.vp.y+(S.focal*S.eyeH/z);
       if(py>S.vp.y&&py<=S.H)
@@ -2294,15 +2598,22 @@ function redraw() {
   // Perspective guide lines — draw to frozen exit point when locked. Each
   // gated by its own visibility flag so a just-confirmed spoke pick shows
   // immediately in neon while the other edge is still being picked.
+  // "Solid" styling applies once EITHER Manual-mode locked OR Generate-mode
+  // picked — a picked-but-not-yet-Next'd selection is a real, held choice,
+  // not a tentative in-progress drag, so it shouldn't fade back to the
+  // thin/dashed style meant for that different situation (that fade was
+  // exactly why the line looked like it "disappeared" right after release).
+  var wSolid = S.wLocked || S.wPicked;
+  var kSolid = S.kLocked || S.kPicked;
   if (wVisible) {
   u+='<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+p0.x+'" y2="'+p0.y
-    +'" stroke="#39ff14" stroke-width="'+(S.wLocked?sw_thick:sw_line)+'" '
-    +(S.wLocked?'':'stroke-dasharray="'+dash_guide+'" ')+'opacity="'+(S.wLocked?1:0.8)+'"/>';
+    +'" stroke="#ffd60a" stroke-width="'+(wSolid?sw_thick:sw_line)+'" '
+    +(wSolid?'':'stroke-dasharray="'+dash_guide+'" ')+'opacity="'+(wSolid?1:0.8)+'"/>';
   }
   if (kVisible) {
   u+='<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+p1.x+'" y2="'+p1.y
-    +'" stroke="#ff10f0" stroke-width="'+(S.kLocked?sw_thick:sw_line)+'" '
-    +(S.kLocked?'':'stroke-dasharray="'+dash_guide+'" ')+'opacity="'+(S.kLocked?1:0.8)+'"/>';
+    +'" stroke="#ffd60a" stroke-width="'+(kSolid?sw_thick:sw_line)+'" '
+    +(kSolid?'':'stroke-dasharray="'+dash_guide+'" ')+'opacity="'+(kSolid?1:0.8)+'"/>';
   }
 
   // Width indicator — use frozen y and x positions when locked
@@ -2329,20 +2640,20 @@ function redraw() {
   var wExit = (S.wLocked && S.wLockedExit) ? S.wLockedExit : p0;
   if(S.wLocked) {
     u+='<g transform="translate('+wExit.x.toFixed(1)+','+wExit.y.toFixed(1)+') scale('+sc+')">'
-      +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="#39ff14" stroke-width="3.5" stroke-linecap="round"/>'
-      +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="#39ff14" stroke-width="3.5" stroke-linecap="round"/>'
+      +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="#ffd60a" stroke-width="3.5" stroke-linecap="round"/>'
+      +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="#ffd60a" stroke-width="3.5" stroke-linecap="round"/>'
       +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
       +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
       +'</g>';
     var wXzDraw = lineX(wBxDraw, wZYDraw);
-    u+='<g transform="translate('+wXzDraw+','+wZYDraw+') scale('+sc+')" opacity="0.4" fill="#39ff14">'
+    u+='<g transform="translate('+wXzDraw+','+wZYDraw+') scale('+sc+')" opacity="0.4" fill="#ffd60a">'
       +'<circle r="24" fill="inherit" stroke="white" stroke-width="2"/>'
       +lockIcon(true)+'</g>';
   } else {
-    u+='<g transform="translate('+wXz+','+S.wZY+') scale('+sc+')" fill="#39ff14">'
+    u+='<g transform="translate('+wXz+','+S.wZY+') scale('+sc+')" fill="#ffd60a">'
       +'<circle r="24" fill="inherit" stroke="white" stroke-width="3"/>'
       +lockIcon(false)
-      +'<rect x="'+wLX+'" y="-16" width="'+wLW+'" height="32" rx="16" fill="#39ff14"/>'
+      +'<rect x="'+wLX+'" y="-16" width="'+wLW+'" height="32" rx="16" fill="#ffd60a"/>'
       +'<text x="'+(wLX+wLW/2)+'" y="6" font-size="14" font-weight="700" fill="#0c1220" text-anchor="middle">Building edge</text>'
       +'</g>';
   }
@@ -2353,19 +2664,19 @@ function redraw() {
   var kExit = (S.kLocked && S.kLockedExit) ? S.kLockedExit : p1;
   if(S.kLocked) {
     u+='<g transform="translate('+kExit.x.toFixed(1)+','+kExit.y.toFixed(1)+') scale('+sc+')">'
-      +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="#ff10f0" stroke-width="3.5" stroke-linecap="round"/>'
-      +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="#ff10f0" stroke-width="3.5" stroke-linecap="round"/>'
+      +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="#ffd60a" stroke-width="3.5" stroke-linecap="round"/>'
+      +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="#ffd60a" stroke-width="3.5" stroke-linecap="round"/>'
       +'<line x1="-12" y1="-12" x2="12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
       +'<line x1="12" y1="-12" x2="-12" y2="12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>'
       +'</g>';
-    u+='<g transform="translate('+kXm+','+S.kMY+') scale('+sc+')" opacity="0.4" fill="#ff10f0">'
+    u+='<g transform="translate('+kXm+','+S.kMY+') scale('+sc+')" opacity="0.4" fill="#ffd60a">'
       +'<circle r="24" fill="inherit" stroke="white" stroke-width="2"/>'
       +lockIcon(true)+'</g>';
   } else {
-    u+='<g transform="translate('+kXm+','+S.kMY+') scale('+sc+')" fill="#ff10f0">'
+    u+='<g transform="translate('+kXm+','+S.kMY+') scale('+sc+')" fill="#ffd60a">'
       +'<circle r="24" fill="inherit" stroke="white" stroke-width="3"/>'
       +lockIcon(false)
-      +'<rect x="'+kLX+'" y="-16" width="'+kLW+'" height="32" rx="16" fill="#ff10f0"/>'
+      +'<rect x="'+kLX+'" y="-16" width="'+kLW+'" height="32" rx="16" fill="#ffd60a"/>'
       +'<text x="'+(kLX+kLW/2)+'" y="6" font-size="14" font-weight="700" fill="#0c1220" text-anchor="middle">Kerb edge</text>'
       +'</g>';
   }
@@ -2457,54 +2768,79 @@ function redraw() {
   if (pickingActive) {
     var thickW = (3*isc).toFixed(2), hitW = (28*isc).toFixed(2);
     var fontSz = (11*isc).toFixed(2);
-    var spokeColor = S.spokeMode === 'w' ? '#39ff14' : '#ff10f0';
+    var spokeColor = '#ffd60a'; // same yellow regardless of which edge — colour no longer distinguishes building vs road
     var sp = generateSpokes(SPOKE_THICK_MM).map(function(s) {
       var line = '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+s.exit.x+'" y2="'+s.exit.y
            + '" stroke="transparent" stroke-width="'+hitW+'"/>'
            + '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+s.exit.x+'" y2="'+s.exit.y
-           + '" stroke="'+spokeColor+'" stroke-opacity="0.28" stroke-width="'+thickW+'" pointer-events="none"/>';
+           + '" stroke="white" stroke-opacity="0.32" stroke-width="'+thickW+'" pointer-events="none"/>';
       var mLabel = (s.mm/1000).toFixed(s.mm % 1000 === 0 ? 0 : 1) + 'm';
-      var label = '<text x="'+s.exit.x+'" y="'+(s.exit.y - 6*isc)+'" font-size="'+fontSz+'" font-weight="700" fill="'+spokeColor+'" fill-opacity="0.35" text-anchor="middle" pointer-events="none">'+mLabel+'</text>';
+      // During building-edge step there's no zero reference yet — labels
+      // would be meaningless offsets from an arbitrary centre. Suppress them.
+      // During road-edge step the live measurement badge already shows the
+      // width as you drag, so the static labels are still useful context.
+      var label = S.spokeMode === 'w' ? '' :
+        '<text x="'+s.exit.x+'" y="'+(s.exit.y - 6*isc)+'" font-size="'+fontSz+'" font-weight="700" fill="white" fill-opacity="0.4" text-anchor="middle" pointer-events="none">'+mLabel+'</text>';
       return line + label;
     }).join('');
-    // "Piano key" live highlight — as the finger drags across the photo
-    // (not just inside the magnifier), the ONE fine 100mm spoke nearest the
-    // current touch point lights up bright and thick, like a key lighting
-    // up as a finger slides across a keyboard. This is the main missing
-    // piece before: only the magnifier showed which line would be picked,
-    // so nothing confirmed a selection unless you were looking at the loupe.
-    if (S._liveSpokeP) {
-      var fine = generateSpokes(SPOKE_STEP_MM);
-      var best = null, bestD = Infinity;
-      fine.forEach(function(s) {
-        var d = distPointToSegment(S._liveSpokeP, S.vp, s.exit);
-        if (d < bestD) { bestD = d; best = s; }
-      });
-      if (best) {
-        sp += '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+best.exit.x+'" y2="'+best.exit.y
-            + '" stroke="'+spokeColor+'" stroke-opacity="1" stroke-width="'+(thickW*2)+'" stroke-linecap="round" pointer-events="none"/>';
-        if (S.spokeMode === 'k') updateLiveMeasurement(best); else clearLiveMeasurement();
-      }
+    // Live candidate highlight — what will be picked RIGHT NOW if committed.
+    // Touch mode: the "piano key" nearest the fingertip (see _liveSpokeP).
+    // Buttons mode: the scrubber already sets S.wBx/S.kBx live as it's
+    // dragged (see onScrub) — render THAT position directly, since there's
+    // no touch point to search from. Without this branch the candidate line
+    // stayed invisible while scrubbing (only the confirmed line shows once
+    // Save is pressed), which was exactly the reported bug.
+    if (S.assistMethod === 'buttons') {
+      // Buttons/dial mode: show live dial position as candidate, but only
+      // while still picking (not yet committed via Next).
+      var curBx = (S.spokeMode === 'w') ? S.wBx : S.kBx;
+      var curExit = exitPoint(curBx);
+      sp += '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+curExit.x+'" y2="'+curExit.y
+          + '" stroke="'+spokeColor+'" stroke-opacity="1" stroke-width="'+(thickW*2)+'" stroke-linecap="round" pointer-events="none"/>';
+      if (S.spokeMode === 'k') updateLiveMeasurement({ bx: curBx }); else clearLiveMeasurement();
+    } else if (S._selectedSpoke && !S.wPicked && S.spokeMode === 'w') {
+      // Touch mode, building edge: finger still on glass navigating
+      var best = S._selectedSpoke;
+      sp += '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+best.exit.x+'" y2="'+best.exit.y
+          + '" stroke="'+spokeColor+'" stroke-opacity="1" stroke-width="'+(thickW*2)+'" stroke-linecap="round" pointer-events="none"/>';
+      clearLiveMeasurement();
+    } else if (S._selectedSpoke && !S.kPicked && S.spokeMode === 'k') {
+      // Touch mode, road edge: finger still on glass navigating
+      var best2 = S._selectedSpoke;
+      sp += '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+best2.exit.x+'" y2="'+best2.exit.y
+          + '" stroke="'+spokeColor+'" stroke-opacity="1" stroke-width="'+(thickW*2)+'" stroke-linecap="round" pointer-events="none"/>';
+      updateLiveMeasurement(best2);
+    } else if (S.kPicked) {
+      // Both edges committed — keep measurement visible at all times
+      updateLiveMeasurement({ bx: S.kBx });
     } else {
       clearLiveMeasurement();
     }
     spokesEl.innerHTML = sp;
   } else {
     spokesEl.innerHTML = '';
-    clearLiveMeasurement();
+    // Keep measurement badge visible after both edges are done
+    if (S.kPicked && S.wPicked && S.edgeInputMode === 'generate') {
+      updateLiveMeasurement({ bx: S.kBx });
+    } else {
+      clearLiveMeasurement();
+    }
   }
 
   // VP marker — own group, always full opacity, drawn every redraw() so it
-  // never gets hidden along with g-ui while spoke-picking. Small cross with
-  // a soft yellow glow behind it (camera-focus-reticle style) — half the
-  // previous size, no large blue disc.
+  // never gets hidden along with g-ui while spoke-picking. Cross with a
+  // soft yellow glow and a dark outline behind the strokes — the outline is
+  // what actually matters: without it the marker all but disappeared
+  // against busy backgrounds like tree canopy (bright leaves + amber on
+  // amber-ish light = nearly invisible). A dark halo keeps it readable
+  // against light AND dark backgrounds alike, still compact overall.
   var vpEl = document.getElementById('g-vp-marker');
-  var vpArm = S.vp.locked ? 6 : 7;
+  var vpArm = S.vp.locked ? 16 : 18;
+  var vpOp = S.vp.locked ? 1 : 0.85;
   vpEl.innerHTML = '<g transform="translate('+S.vp.x+','+S.vp.y+') scale('+sc+')">'
-    + '<circle r="13" fill="#fbbf24" opacity="0.22"/>'
-    + '<line x1="-'+vpArm+'" y1="0" x2="'+vpArm+'" y2="0" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" opacity="'+(S.vp.locked?1:0.75)+'"/>'
-    + '<line x1="0" y1="-'+vpArm+'" x2="0" y2="'+vpArm+'" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" opacity="'+(S.vp.locked?1:0.75)+'"/>'
-    + (S.vp.locked ? '' : '<circle r="13" fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.6"/>')
+    + '<circle r="34" fill="white" opacity="0.3"/>'
+    + '<line x1="-'+vpArm+'" y1="0" x2="'+vpArm+'" y2="0" stroke="white" stroke-width="2.4" stroke-linecap="round" opacity="'+vpOp+'"/>'
+    + '<line x1="0" y1="-'+vpArm+'" x2="0" y2="'+vpArm+'" stroke="white" stroke-width="2.4" stroke-linecap="round" opacity="'+vpOp+'"/>'
     + '</g>';
 
   updateEdgeModeToggle();
@@ -2550,7 +2886,7 @@ function swap() {
 function nudgeVP(dx, dy) {
   if (S.vp.locked) return;
   S.vp.x = Math.max(FENCE, Math.min(S.W-FENCE, S.vp.x + dx));
-  S.vp.y = Math.max(FENCE, Math.min(S.H*0.6,   S.vp.y + dy));
+  S.vp.y = Math.max(FENCE, Math.min(S.H-FENCE, S.vp.y + dy));
   redraw();
 }
 function toggleLockW() {
@@ -2582,13 +2918,13 @@ function updateLockBtns() {
   // Building edge button
   if(S.wLocked) {
     wb.style.background='rgba(245,158,11,0.15)';
-    wb.style.borderColor='#39ff14';
+    wb.style.borderColor='#ffd60a';
     document.getElementById('lock-w-label').textContent='Unlock Building Edge';
     document.getElementById('lock-w-icon').innerHTML=
       '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0"/>';
   } else {
     wb.style.background='var(--surface)';
-    wb.style.borderColor='#39ff1433';
+    wb.style.borderColor='#ffd60a33';
     document.getElementById('lock-w-label').textContent='Lock Building Edge';
     document.getElementById('lock-w-icon').innerHTML=
       '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
@@ -2596,13 +2932,13 @@ function updateLockBtns() {
   // Kerb edge button
   if(S.kLocked) {
     kb.style.background='rgba(45,212,191,0.12)';
-    kb.style.borderColor='#ff10f0';
+    kb.style.borderColor='#ffd60a';
     document.getElementById('lock-k-label').textContent='Unlock Kerb Edge';
     document.getElementById('lock-k-icon').innerHTML=
       '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0"/>';
   } else {
     kb.style.background='var(--surface)';
-    kb.style.borderColor='#ff10f033';
+    kb.style.borderColor='#ffd60a33';
     document.getElementById('lock-k-label').textContent='Lock Kerb Edge';
     document.getElementById('lock-k-icon').innerHTML=
       '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
@@ -2940,10 +3276,11 @@ function postToScript(payload) {
 function resetForNext() {
   document.getElementById('svg').style.display         ='none';
   document.getElementById('empty').style.display        ='flex';
+  applyFixedFrameHeight();
   document.getElementById('img-actions').style.display  ='none';
   document.getElementById('ovr').style.display          ='none';
   document.getElementById('hint').style.display         ='none';
-  document.getElementById('w-val').textContent          ='—';
+  var wValEl2 = document.getElementById('w-val'); if (wValEl2) wValEl2.textContent = '—';
   S.imgLoaded=false; S.rawImgB64=null;
   var mi=document.getElementById('manual-mm'); if(mi){mi.value='';}
   var db=document.getElementById('diff-badge'); if(db){db.style.display='none';}
@@ -2974,14 +3311,13 @@ function resetForNext() {
 function showMeasurementSections() {
   document.getElementById('ftr-el').style.display = 'flex';
   document.getElementById('submit-sec-el').style.display = 'block';
-  document.getElementById('cal-status-box').style.display = 'block';
   document.getElementById('cal-panel').style.display = 'none';
   if (S.imgLoaded) redraw();
 }
 function hideMeasurementSections() {
   document.getElementById('ftr-el').style.display = 'none';
   document.getElementById('submit-sec-el').style.display = 'none';
-  document.getElementById('cal-status-box').style.display = 'none';
+  var gn = document.getElementById('guided-nav'); if (gn) gn.style.display = 'none';
 }
 
 function openCalModal() {
