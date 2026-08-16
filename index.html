@@ -105,7 +105,7 @@ body{
 .hdr-actions{display:flex;gap:8px;}
 .icon-btn-sm{
   background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--r-sm);padding:8px;cursor:pointer;
+  border-radius:20px;padding:8px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
   touch-action:manipulation;transition:background 0.15s;
   color:var(--muted);
@@ -154,14 +154,13 @@ body{
   display:flex;align-items:center;gap:8px;pointer-events:none;
 }
 .icon-btn{
-  background:rgba(30,45,66,0.9);backdrop-filter:blur(6px);
-  border-radius:var(--r-sm);padding:8px;pointer-events:auto;
-  cursor:pointer;display:flex;border:1px solid rgba(255,255,255,0.1);
-  touch-action:manipulation;
-}
-.side-tag{
-  background:white;color:#0c1220;border-radius:var(--r-sm);
-  padding:5px 12px;font-weight:800;font-size:15px;
+  background:rgba(12,18,32,0.88);backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border-radius:20px;padding:6px 12px;pointer-events:auto;
+  cursor:pointer;display:flex;align-items:center;gap:5px;
+  border:1px solid var(--border);
+  touch-action:manipulation;color:var(--muted);
+  font-size:12px;font-family:inherit;
 }
 .hint{text-align:center;font-size:11px;color:var(--muted);padding:4px 0 2px;}
 
@@ -212,8 +211,8 @@ body{
 .btn-submit{
   background:var(--surface);color:var(--text);border:1px solid var(--border);
   border-radius:var(--r);padding:14px;font-size:15px;
-  font-weight:800;cursor:pointer;touch-action:manipulation;
-  width:100%;font-family:inherit;letter-spacing:0.3px;
+  font-weight:400;cursor:pointer;touch-action:manipulation;
+  width:100%;font-family:inherit;
   transition:opacity 0.15s,transform 0.1s,background 0.15s;
 }
 .btn-submit:disabled{opacity:0.4;cursor:not-allowed;}
@@ -403,11 +402,21 @@ td.hi{color:white;font-weight:700;}
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
       </div>
-      <div class="icon-btn-sm" id="btn-cal-hdr" onclick="openCalModal()" title="Calibrate">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
-        </svg>
+      <!-- Calibration method notch — same sliding pill as Touch/Dial.
+           Shows which calibration is driving the current measurement.
+           Tapping opens the calibration selector popup. -->
+      <div id="cal-notch" onclick="openCalPickerPopup()"
+        style="display:flex;align-items:center;background:rgba(120,120,128,0.18);border-radius:20px;padding:2px;cursor:pointer;touch-action:manipulation;position:relative;user-select:none;">
+        <div id="cal-notch-thumb"
+          style="position:absolute;top:2px;bottom:2px;left:2px;border-radius:16px;
+          background:#fff;transition:transform 0.2s cubic-bezier(0.34,1.4,0.64,1),width 0.15s;
+          pointer-events:none;"></div>
+        <span id="cal-opt-1"
+          style="position:relative;z-index:1;padding:5px 10px;font-size:11px;font-weight:600;
+          white-space:nowrap;transition:color 0.15s;color:#000;">Cal 1</span>
+        <span id="cal-opt-2"
+          style="position:relative;z-index:1;padding:5px 10px;font-size:11px;font-weight:600;
+          white-space:nowrap;transition:color 0.15s;color:rgba(255,255,255,0.55);">Cal 2</span>
       </div>
       <div class="icon-btn-sm" id="btn-process-hdr" onclick="openProcessModal()" title="Process Measurements">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -496,32 +505,9 @@ td.hi{color:white;font-weight:700;}
         Replace
       </div>
     </div>
-    <div id="spoke-hint" style="display:none;position:absolute;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-size:14px;font-weight:600;letter-spacing:-0.01em;padding:9px 18px;background:rgba(255,255,255,0.14);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:0.5px solid rgba(255,255,255,0.18);border-radius:980px;white-space:nowrap;z-index:5;color:white;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></div>
-    <div id="spoke-redo" onclick="redoSpokePicking()" style="display:none;position:absolute;top:14px;left:14px;pointer-events:auto;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.14);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:0.5px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;z-index:5;">
+    <div id="spoke-hint" style="display:none;position:absolute;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-size:14px;font-weight:600;letter-spacing:-0.01em;padding:9px 20px;background:rgba(255,255,255,0.92);border-radius:980px;white-space:nowrap;z-index:5;color:#0c1220;box-shadow:0 2px 12px rgba(0,0,0,0.25);"></div>
+    <div id="spoke-redo" onclick="redoSpokePicking()" style="display:none;position:absolute;top:14px;left:14px;pointer-events:auto;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.14);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:0.5px solid rgba(255,255,255,0.18);align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;z-index:5;">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-    </div>
-
-    <!-- Buttons-assist: D-pad (horizon step) — compact inverted-T, Save to
-         its right. Only shown in Generate + Buttons + before horizon lock.
-         Press-and-hold repeats the nudge (see startNudgeRepeat), so a long
-         press keeps moving the horizon rather than needing repeated taps. -->
-    <div id="dpad-panel" style="display:none;position:absolute;left:16px;right:16px;bottom:14px;pointer-events:auto;align-items:center;justify-content:center;gap:8px;z-index:6;">
-      <div style="display:flex;background:rgba(12,18,32,0.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:0.5px solid rgba(255,255,255,0.12);border-radius:12px;padding:6px;gap:4px;">
-        <div style="display:flex;flex-direction:column;gap:3px;">
-          <button onpointerdown="startNudgeRepeat(0,-1)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:34px;height:17px;border-radius:6px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>
-          </button>
-          <button onpointerdown="startNudgeRepeat(0,1)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:34px;height:17px;border-radius:6px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-        </div>
-        <button onpointerdown="startNudgeRepeat(-1,0)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:34px;height:38px;border-radius:8px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <button onpointerdown="startNudgeRepeat(1,0)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:34px;height:38px;border-radius:8px;border:none;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-        </button>
-      </div>
     </div>
 
     <!-- Property line corner knob — faded until tapped to activate -->
@@ -533,19 +519,39 @@ td.hi{color:white;font-weight:700;}
     </div>
 
     <div class="ovr" id="ovr" style="display:none;">
-      <div class="icon-btn" onclick="swap()">
+      <div class="icon-btn" onclick="swap()" title="Swap sides">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
           <path d="M17 16v-2h-7v-2h7v-3l4 4-4 4zM7 11V9h7V7H7V4L3 8l4 4z"/>
         </svg>
       </div>
-      <div class="side-tag"><span id="side-lbl">R</span></div>
     </div>
   </div>
-  <p class="hint" id="hint" style="display:none;">👆 tap a knob to lock it · drag to move</p>
 
   <!-- Rotary dial scrubber — outside vwrap so overflow:hidden never clips it.
        Sits between the photo and the Back/Next bar, visible only in Generate +
        Buttons mode once the horizon is locked. -->
+  <!-- D-pad for horizon step — sits below the image in normal flow,
+       same two-row layout as the dial step (arrows row + Back/Next row).
+       Only shown in Generate + Buttons mode before horizon is locked. -->
+  <div id="dpad-panel" style="display:none;margin:8px 16px 0;justify-content:center;">
+    <div style="display:flex;background:rgba(12,18,32,0.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:20px;padding:8px 12px;gap:8px;align-items:center;">
+      <button onpointerdown="startNudgeRepeat(-1,0)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:44px;height:44px;border-radius:12px;border:none;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <button onpointerdown="startNudgeRepeat(0,-1)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:44px;height:20px;border-radius:8px;border:none;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>
+        </button>
+        <button onpointerdown="startNudgeRepeat(0,1)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:44px;height:20px;border-radius:8px;border:none;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <button onpointerdown="startNudgeRepeat(1,0)" onpointerup="stopNudgeRepeat()" onpointerleave="stopNudgeRepeat()" onpointercancel="stopNudgeRepeat()" style="width:44px;height:44px;border-radius:12px;border:none;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
   <div id="scrub-panel" style="display:none;margin:8px 16px 0;touch-action:none;">
     <canvas id="scrub-canvas" height="48"
       style="width:100%;height:48px;border-radius:10px;display:block;touch-action:none;cursor:ew-resize;"
@@ -575,9 +581,9 @@ td.hi{color:white;font-weight:700;}
        shown alone in Manual mode) — one consistent action row rather than
        Submit sitting in its own separate row below. -->
   <div id="guided-nav" style="display:none;gap:10px;padding:0 16px;margin-bottom:10px;">
-    <button id="guided-back-btn" onclick="goBackStep()" style="flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r);padding:14px;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation;font-family:inherit;">← Back</button>
-    <button id="guided-next-btn" onclick="goNextStep()" style="flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r);padding:14px;font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation;font-family:inherit;">Next →</button>
-    <button class="btn-submit" id="btn-submit" onclick="submitRecord()" style="flex:1;margin:0;width:auto;padding:14px;">SUBMIT</button>
+    <button id="guided-back-btn" onclick="goBackStep()" style="flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r);padding:14px;font-size:15px;font-weight:400;cursor:pointer;touch-action:manipulation;font-family:inherit;">← Back</button>
+    <button id="guided-next-btn" onclick="goNextStep()" style="flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r);padding:14px;font-size:15px;font-weight:400;cursor:pointer;touch-action:manipulation;font-family:inherit;">Next →</button>
+    <button class="btn-submit" id="btn-submit" onclick="submitRecord()" style="flex:1;margin:0;width:auto;padding:14px;">Submit</button>
   </div>
 
   <!-- Submit status/result — the button itself now lives in guided-nav above -->
@@ -1386,7 +1392,7 @@ function finishImageLoad(im, url) {
       if (!S.vp.locked) {
         S.vp = { x: S.W * 0.50, y: S.H * 0.28, locked: false };
       }
-      S.wZY = S.H * 0.55; S.kMY = S.H * 0.78;
+      S.wZY = S.H * 0.55; S.kMY = S.H * 0.70;
       S.wBx = S.W * 0.82; S.kBx = S.W * 0.18;
       // Apply fence so initial handles are within frame
       S.wBx = clampBx(S.wBx, S.wZY);
@@ -1408,7 +1414,7 @@ function finishImageLoad(im, url) {
       document.getElementById('empty').style.display        = 'none';
       document.getElementById('img-actions').style.display  = 'block';
       document.getElementById('ovr').style.display          = 'flex';
-      document.getElementById('hint').style.display         = 'block';
+      
       svg.style.display = 'block';
       S.imgLoaded = true;
       hideDownloadBanner();
@@ -1427,6 +1433,7 @@ function finishImageLoad(im, url) {
       // updateEdgeModeToggle calls updateSpokeHint which shows the pill
       // based on current state (VP unlocked → "Locate horizon").
       updateEdgeModeToggle();
+      enforceCalibrationGate();
       redraw();
 }
 
@@ -1681,7 +1688,7 @@ function distPointToSegment(p, a, b) {
 // zoomed preview bubble offset above the fingertip while it's held down.
 // Position it using content-root (untransformed) so it's correct at any
 // pan/zoom level, and clamp on-screen so it never goes off the viewport.
-var MAG_SIZE = 230, MAG_FACTOR = 2.2;
+var MAG_SIZE = 230, MAG_FACTOR = 1.6;
 function showMagnifier(contentPt, clientX, clientY) {
   var mag = document.getElementById('magnifier');
   mag.style.display = 'block';
@@ -1758,19 +1765,28 @@ function updateLiveMeasurement(candidateSpoke) {
   var el = document.getElementById('g-live-measure');
   if (!el) return;
   var isc = 1/Z.scale;
-  var y = S.kMY;
+  var y = S.H * 0.80;
   var x1 = lineX(S.wBx, y), x2 = lineX(candidateSpoke.bx, y);
   var midX = (x1+x2)/2;
-  var sw = (2.5*isc).toFixed(2), fontSz = (32*isc).toFixed(2);
-  var pillW = 76*isc, pillH = 46*isc, pillR = 14*isc;
+  var sw = (1.5*isc).toFixed(2);
+  var fontSz = 19*isc;
+  var label = mm + ' mm';
+  // Approximate text width: ~10.5px per character at 19px font, scaled by isc.
+  // Equal horizontal padding of 14px each side, equal vertical padding of 10px.
+  var pad = 14*isc;
+  var padV = 10*isc;
+  var textW = label.length * 10.5 * isc;
+  var pillW = textW + pad * 2;
+  var pillH = fontSz + padV * 2;
+  var pillR = 10*isc;
   el.innerHTML =
       '<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y
-    + '" stroke="white" stroke-width="'+sw+'" stroke-dasharray="'+(6*isc)+' '+(4*isc)+'" opacity="0.9"/>'
-    + '<circle cx="'+x1+'" cy="'+y+'" r="'+(6*isc)+'" fill="white"/>'
-    + '<circle cx="'+x2+'" cy="'+y+'" r="'+(6*isc)+'" fill="white"/>'
-    + '<g transform="translate('+midX+','+(y-24*isc)+')">'
-    + '<rect x="'+(-pillW)+'" y="'+(-pillH/2)+'" width="'+(pillW*2)+'" height="'+pillH+'" rx="'+pillR+'" fill="rgba(0,0,0,0.80)"/>'
-    + '<text x="0" y="'+(10*isc)+'" font-size="'+fontSz+'" font-weight="800" fill="white" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,sans-serif">'+mm+' mm</text>'
+    + '" stroke="white" stroke-width="'+sw+'" stroke-dasharray="'+(5*isc)+' '+(4*isc)+'" opacity="0.8"/>'
+    + '<circle cx="'+x1+'" cy="'+y+'" r="'+(3.5*isc)+'" fill="white"/>'
+    + '<circle cx="'+x2+'" cy="'+y+'" r="'+(3.5*isc)+'" fill="white"/>'
+    + '<g transform="translate('+midX+','+(y-pillH/2-3*isc)+')">'
+    + '<rect x="'+(-pillW/2)+'" y="0" width="'+pillW+'" height="'+pillH+'" rx="'+pillR+'" fill="rgba(255,255,255,0.95)"/>'
+    + '<text x="0" y="'+(padV+fontSz*0.75)+'" font-size="'+fontSz.toFixed(2)+'" font-weight="600" fill="#0c1220" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,sans-serif">'+label+'</text>'
     + '</g>';
 }
 function clearLiveMeasurement() {
@@ -1844,23 +1860,20 @@ function updateSpokeHint() {
   if (!el) return;
   if (S.edgeInputMode !== 'generate') { el.style.display = 'none'; if(redoBtn) redoBtn.style.display='none'; return; }
   if (!S.vp.locked) {
-    el.textContent = 'Locate horizon';
+    el.textContent = 'Locate horizon for footpath';
     el.style.display = 'block';
     if (redoBtn) redoBtn.style.display = 'none';
   } else if (S.spokeMode === 'w') {
     el.textContent = 'Mark building edge';
     el.style.display = 'block';
-    if (redoBtn) redoBtn.style.display = 'flex';
+    if (redoBtn) redoBtn.style.display = 'none';
   } else if (S.spokeMode === 'k') {
     el.textContent = 'Mark road edge';
     el.style.display = 'block';
-    if (redoBtn) redoBtn.style.display = 'flex';
+    if (redoBtn) redoBtn.style.display = 'none';
   } else {
     el.style.display = 'none';
-    // Once both edges are set, the hint pill goes away but redo should
-    // stay reachable — that was the actual gap before: no obvious way to
-    // start over short of knowing to re-tap the mode toggle.
-    if (redoBtn) redoBtn.style.display = 'flex';
+    if (redoBtn) redoBtn.style.display = 'none';
   }
 }
 // Explicit restart: back to step 1 (building edge) regardless of how far
@@ -1930,6 +1943,10 @@ function switchAssistMethod(method) {
   if (method === S.assistMethod) return;
   S.assistMethod = method;
   hideMagnifier();
+  // Always restart from horizon when switching modes — the two methods have
+  // different interaction patterns and carrying over a partial pick from one
+  // into the other would be confusing. Clean slate every time.
+  if (S.imgLoaded) resetEdgePickingState();
   updateAssistMethodToggle();
   syncDpadVisibility();
   syncScrubberVisibility();
@@ -1947,7 +1964,7 @@ function resetEdgePickingState() {
   S.wLocked = false; S.kLocked = false;
   S.wLockedExit = null; S.wLockedBx = null; S.wLockedZY = null;
   S.kLockedExit = null; S.kLockedBx = null; S.kLockedMY = null;
-  S.wZY = S.H * 0.55; S.kMY = S.H * 0.78;
+  S.wZY = S.H * 0.55; S.kMY = S.H * 0.70;
   S.wBx = clampBx(S.W * 0.82, S.wZY);
   S.kBx = clampBx(S.W * 0.18, S.kMY);
   S._liveSpokeP = null;
@@ -2027,7 +2044,7 @@ function syncScrubberVisibility() {
 // scale scrolls. Building-edge: ticks only (nothing to label against yet).
 // Road-edge: labels above major ticks showing the footpath width in mm.
 
-var DIAL_PX_PER_100MM = 28; // px per 100mm of lateral offset on the dial
+var DIAL_PX_PER_100MM = 18;
 var _dial = { dragging:false, startClientX:0, startMM:0, mm:0 };
 
 function dialNearestSpoke(mm) {
@@ -2397,7 +2414,19 @@ function onPM(e) {
   // ── Handle drag ──
   if (S.moved) {
     e.preventDefault();
-    if (S.drag==='vp' && !S.vp.locked) {
+    if (S.drag==='vp') {
+      // VP is always draggable — even during edge picking steps so the
+      // surveyor can course-correct the horizon without starting over.
+      // Moving it unlocks so the guided step re-locks on Next, and clears
+      // any committed edges since their bx values were computed against the
+      // old VP position and would be wrong for the new one.
+      if (S.vp.locked) {
+        S.vp.locked = false;
+        S.wPicked = false; S.kPicked = false;
+        S.wLocked = false; S.kLocked = false;
+        S.spokeMode = (S.edgeInputMode === 'generate') ? 'w' : null;
+        clearLiveMeasurement();
+      }
       S.vp.x=Math.max(FENCE,Math.min(S.W-FENCE,p.x));
       S.vp.y=Math.max(FENCE,Math.min(S.H-FENCE,p.y));
     } else if (S.drag==='w' && !S.wLocked) {
@@ -2454,11 +2483,18 @@ function onPU(e) {
   if (S.drag && S.drag!=='pan' && isTap) {
     if (S.drag==='vp') {
       S.vp.locked = !S.vp.locked;
-      // If Generate mode is already selected (they locked the horizon
-      // first, then flipped the toggle, or are relocking after a nudge),
-      // start picking now that a horizon actually exists to fan spokes from.
-      if (S.vp.locked && S.edgeInputMode === 'generate' && !S.wLocked && !S.kLocked) {
+      if (S.vp.locked && S.edgeInputMode === 'generate') {
+        // Locking: start or resume building-edge picking
+        S.wPicked = false; S.kPicked = false;
+        S.wLocked = false; S.kLocked = false;
         S.spokeMode = 'w';
+        clearLiveMeasurement();
+        updateSpokeHint();
+      } else if (!S.vp.locked && S.edgeInputMode === 'generate') {
+        // Unlocking mid-step: clear edges, restart from horizon
+        S.wPicked = false; S.kPicked = false;
+        S.spokeMode = null;
+        clearLiveMeasurement();
         updateSpokeHint();
       }
     } else if (S.drag==='w') {
@@ -2508,7 +2544,7 @@ function redraw() {
   var wXc=lineX(S.wBx,S.kMY), kXc=lineX(S.kBx,S.kMY);
   var mm=widthMM();
   var wValEl = document.getElementById('w-val'); if (wValEl) wValEl.textContent = mm||'—';
-  document.getElementById('side-lbl').textContent = S.wBx>S.kBx?'R':'L';
+
   // Use frozen bx when locked so line angle can't drift
   var wBxDraw = (S.wLocked && S.wLockedBx != null) ? S.wLockedBx : S.wBx;
   var kBxDraw = (S.kLocked && S.kLockedBx != null) ? S.kLockedBx : S.kBx;
@@ -2589,7 +2625,7 @@ function redraw() {
   var XSZ = 12*isc;
   // Stroke widths counter-scaled
   var sw_line  = (2.5*isc).toFixed(2);
-  var sw_thick = (3.0*isc).toFixed(2);
+  var sw_thick = (4.0*isc).toFixed(2);  // confirmed edge lines — fixed 4px
   var sw_knob  = (3.0*isc).toFixed(2);
   var sw_cross = (3.5*isc).toFixed(2);
   var sw_dim   = (2.0*isc).toFixed(2);
@@ -2766,7 +2802,7 @@ function redraw() {
   // magnifier (see showMagnifier), where there's room to actually use it.
   var spokesEl = document.getElementById('g-spokes');
   if (pickingActive) {
-    var thickW = (3*isc).toFixed(2), hitW = (28*isc).toFixed(2);
+    var thickW = (4*isc).toFixed(2), hitW = (28*isc).toFixed(2);
     var fontSz = (11*isc).toFixed(2);
     var spokeColor = '#ffd60a'; // same yellow regardless of which edge — colour no longer distinguishes building vs road
     var sp = generateSpokes(SPOKE_THICK_MM).map(function(s) {
@@ -2796,19 +2832,19 @@ function redraw() {
       var curBx = (S.spokeMode === 'w') ? S.wBx : S.kBx;
       var curExit = exitPoint(curBx);
       sp += '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+curExit.x+'" y2="'+curExit.y
-          + '" stroke="'+spokeColor+'" stroke-opacity="1" stroke-width="'+(thickW*2)+'" stroke-linecap="round" pointer-events="none"/>';
+          + '" stroke="'+spokeColor+'" stroke-opacity="1" stroke-width="'+thickW+'" stroke-linecap="round" pointer-events="none"/>';
       if (S.spokeMode === 'k') updateLiveMeasurement({ bx: curBx }); else clearLiveMeasurement();
     } else if (S._selectedSpoke && !S.wPicked && S.spokeMode === 'w') {
       // Touch mode, building edge: finger still on glass navigating
       var best = S._selectedSpoke;
       sp += '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+best.exit.x+'" y2="'+best.exit.y
-          + '" stroke="'+spokeColor+'" stroke-opacity="1" stroke-width="'+(thickW*2)+'" stroke-linecap="round" pointer-events="none"/>';
+          + '" stroke="'+spokeColor+'" stroke-opacity="1" stroke-width="'+thickW+'" stroke-linecap="round" pointer-events="none"/>';
       clearLiveMeasurement();
     } else if (S._selectedSpoke && !S.kPicked && S.spokeMode === 'k') {
       // Touch mode, road edge: finger still on glass navigating
       var best2 = S._selectedSpoke;
       sp += '<line x1="'+S.vp.x+'" y1="'+S.vp.y+'" x2="'+best2.exit.x+'" y2="'+best2.exit.y
-          + '" stroke="'+spokeColor+'" stroke-opacity="1" stroke-width="'+(thickW*2)+'" stroke-linecap="round" pointer-events="none"/>';
+          + '" stroke="'+spokeColor+'" stroke-opacity="1" stroke-width="'+thickW+'" stroke-linecap="round" pointer-events="none"/>';
       updateLiveMeasurement(best2);
     } else if (S.kPicked) {
       // Both edges committed — keep measurement visible at all times
@@ -2835,12 +2871,16 @@ function redraw() {
   // amber-ish light = nearly invisible). A dark halo keeps it readable
   // against light AND dark backgrounds alike, still compact overall.
   var vpEl = document.getElementById('g-vp-marker');
-  var vpArm = S.vp.locked ? 16 : 18;
-  var vpOp = S.vp.locked ? 1 : 0.85;
-  vpEl.innerHTML = '<g transform="translate('+S.vp.x+','+S.vp.y+') scale('+sc+')">'
-    + '<circle r="34" fill="white" opacity="0.3"/>'
-    + '<line x1="-'+vpArm+'" y1="0" x2="'+vpArm+'" y2="0" stroke="white" stroke-width="2.4" stroke-linecap="round" opacity="'+vpOp+'"/>'
-    + '<line x1="0" y1="-'+vpArm+'" x2="0" y2="'+vpArm+'" stroke="white" stroke-width="2.4" stroke-linecap="round" opacity="'+vpOp+'"/>'
+  var vpArm = S.vp.locked ? 14 : 16;
+  vpEl.innerHTML = '<defs>'
+    + '<filter id="vp-shadow" x="-50%" y="-50%" width="200%" height="200%">'
+    + '<feDropShadow dx="0" dy="1" stdDeviation="4" flood-color="rgba(0,0,0,0.35)"/>'
+    + '</filter>'
+    + '</defs>'
+    + '<g transform="translate('+S.vp.x+','+S.vp.y+') scale('+sc+')">'
+    + '<circle r="32" fill="rgba(255,255,255,0.8)" filter="url(#vp-shadow)"/>'
+    + '<line x1="-'+vpArm+'" y1="0" x2="'+vpArm+'" y2="0" stroke="#0c1220" stroke-width="2.5" stroke-linecap="round"/>'
+    + '<line x1="0" y1="-'+vpArm+'" x2="0" y2="'+vpArm+'" stroke="#0c1220" stroke-width="2.5" stroke-linecap="round"/>'
     + '</g>';
 
   updateEdgeModeToggle();
@@ -2884,7 +2924,14 @@ function swap() {
   redraw();
 }
 function nudgeVP(dx, dy) {
-  if (S.vp.locked) return;
+  // Always allow VP nudging — unlock and restart edge picking if mid-step
+  if (S.vp.locked) {
+    S.vp.locked = false;
+    S.wPicked = false; S.kPicked = false;
+    S.wLocked = false; S.kLocked = false;
+    S.spokeMode = (S.edgeInputMode === 'generate') ? 'w' : null;
+    clearLiveMeasurement();
+  }
   S.vp.x = Math.max(FENCE, Math.min(S.W-FENCE, S.vp.x + dx));
   S.vp.y = Math.max(FENCE, Math.min(S.H-FENCE, S.vp.y + dy));
   redraw();
@@ -3279,7 +3326,7 @@ function resetForNext() {
   applyFixedFrameHeight();
   document.getElementById('img-actions').style.display  ='none';
   document.getElementById('ovr').style.display          ='none';
-  document.getElementById('hint').style.display         ='none';
+  
   var wValEl2 = document.getElementById('w-val'); if (wValEl2) wValEl2.textContent = '—';
   S.imgLoaded=false; S.rawImgB64=null;
   var mi=document.getElementById('manual-mm'); if(mi){mi.value='';}
@@ -3457,13 +3504,94 @@ function updateCalBadge() {
     sel.options[1].disabled = !S.calMethod2;
     sel.options[0].textContent = 'Method 1' + (S.calMethod1 ? '' : ' (not set)');
     sel.options[1].textContent = 'Method 2' + (S.calMethod2 ? '' : ' (not set)');
-    // If the stored choice points at a method that isn't calibrated, snap to the one that is
     if (S.calMethodChoice === 'method1' && !S.calMethod1 && S.calMethod2) S.calMethodChoice = 'method2';
     if (S.calMethodChoice === 'method2' && !S.calMethod2 && S.calMethod1) S.calMethodChoice = 'method1';
     sel.value = S.calMethodChoice || (S.calMethod1 ? 'method1' : 'method2');
   }
   var scaleEl = document.getElementById('cal-status-scale');
   if (scaleEl) scaleEl.textContent = S.scaleFactor.toFixed(2)+'×';
+  updateCalNotch();
+  enforceCalibrationGate();
+}
+
+// ─── CALIBRATION NOTCH + PICKER POPUP ─────────────────────────────────────────
+function updateCalNotch() {
+  var thumb = document.getElementById('cal-notch-thumb');
+  var opt1  = document.getElementById('cal-opt-1');
+  var opt2  = document.getElementById('cal-opt-2');
+  if (!thumb || !opt1 || !opt2) return;
+  var isM1 = (S.calMethodChoice !== 'method2');
+  if (isM1) {
+    thumb.style.width = (opt1.offsetWidth || 52) + 'px';
+    thumb.style.transform = 'translateX(0)';
+    opt1.style.color = '#000'; opt2.style.color = 'rgba(255,255,255,0.5)';
+  } else {
+    thumb.style.width = (opt2.offsetWidth || 52) + 'px';
+    thumb.style.transform = 'translateX(' + (opt1.offsetWidth || 52) + 'px)';
+    opt1.style.color = 'rgba(255,255,255,0.5)'; opt2.style.color = '#000';
+  }
+  var notch = document.getElementById('cal-notch');
+  if (notch) notch.style.opacity = (S.calMethod1 || S.calMethod2) ? '1' : '0.45';
+}
+
+function openCalPickerPopup() {
+  renderCalCard('cal-card-1', 'cal-card-1-content', 'method1', S.calMethod1);
+  renderCalCard('cal-card-2', 'cal-card-2-content', 'method2', S.calMethod2);
+  document.getElementById('cal-picker-popup').style.display = 'block';
+  document.getElementById('cal-picker-overlay').style.display = 'block';
+}
+function closeCalPickerPopup() {
+  document.getElementById('cal-picker-popup').style.display = 'none';
+  document.getElementById('cal-picker-overlay').style.display = 'none';
+}
+function renderCalCard(cardId, contentId, method, value) {
+  var card    = document.getElementById(cardId);
+  var content = document.getElementById(contentId);
+  if (!card || !content) return;
+  var isActive = (S.calMethodChoice === method);
+  card.style.borderColor = isActive ? 'white' : 'var(--border)';
+  card.style.background  = isActive ? 'white' : 'var(--surface)';
+  var label = card.querySelector('div');
+  if (label) label.style.color = isActive ? 'rgba(0,0,0,0.5)' : 'var(--muted)';
+  if (value) {
+    var tc = isActive ? '#0c1220' : 'var(--text)';
+    var mc = isActive ? 'rgba(0,0,0,0.45)' : 'var(--muted)';
+    var bc = isActive ? 'rgba(0,0,0,0.15)' : 'var(--border)';
+    content.innerHTML =
+      '<div style="font-size:20px;font-weight:700;color:'+tc+';margin-bottom:2px;">'+value.toFixed(3)+'×</div>'
+    + '<div style="font-size:11px;color:'+mc+';margin-bottom:10px;">Scale factor</div>'
+    + '<button onclick="event.stopPropagation();resetCalMethod(\''+method+'\');" '
+    + 'style="padding:4px 10px;border-radius:10px;border:1px solid '+bc+';background:transparent;'
+    + 'color:'+mc+';font-size:11px;font-family:inherit;cursor:pointer;">Reset</button>';
+  } else {
+    content.innerHTML =
+      '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Not calibrated</div>'
+    + '<button onclick="event.stopPropagation();closeCalPickerPopup();openCalModal();" '
+    + 'style="padding:5px 12px;border-radius:10px;border:none;background:white;color:#0c1220;'
+    + 'font-size:11px;font-weight:600;font-family:inherit;cursor:pointer;">Calibrate →</button>';
+  }
+}
+function selectCalFromPopup(method) {
+  setCalMethodChoice(method);
+  renderCalCard('cal-card-1', 'cal-card-1-content', 'method1', S.calMethod1);
+  renderCalCard('cal-card-2', 'cal-card-2-content', 'method2', S.calMethod2);
+  updateCalNotch();
+  if (S.imgLoaded) redraw();
+}
+function resetCalMethod(method) {
+  if (!confirm('Reset ' + (method === 'method1' ? 'Method 1' : 'Method 2') + ' calibration?')) return;
+  if (method === 'method1') S.calMethod1 = null; else S.calMethod2 = null;
+  S.scaleFactor = computeActiveScaleFactor();
+  localStorage.setItem('fp_cal_' + U.model, JSON.stringify({ method1: S.calMethod1, method2: S.calMethod2 }));
+  updateCalBadge();
+  closeCalPickerPopup();
+  if (S.imgLoaded) redraw();
+}
+function enforceCalibrationGate() {
+  var hasCalibration = !!(S.calMethod1 || S.calMethod2);
+  var gate = document.getElementById('cal-gate');
+  if (gate) gate.style.display =
+    (S.imgLoaded && S.edgeInputMode === 'generate' && !hasCalibration) ? 'flex' : 'none';
 }
 
 // ─── CAMERA HEIGHT FROM PERSON'S HEIGHT ───────────────────────────────────────
@@ -4355,5 +4483,42 @@ setInterval(function() {
   }
 })();
 </script>
+<!-- Calibration picker popup -->
+<div id="cal-picker-overlay" onclick="closeCalPickerPopup()" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.5);"></div>
+<div id="cal-picker-popup" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:101;background:var(--card,#12182a);border-radius:20px 20px 0 0;padding:20px 20px 36px;border-top:1px solid var(--border);">
+  <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div>
+  <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:4px;">Calibration</div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:18px;">Select which calibration to apply to measurements.</div>
+  <div style="display:flex;gap:10px;margin-bottom:20px;">
+    <!-- Method 1 card -->
+    <div id="cal-card-1" onclick="selectCalFromPopup('method1')"
+      style="flex:1;border-radius:14px;padding:14px;border:2px solid var(--border);cursor:pointer;transition:all 0.15s;">
+      <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;">METHOD 1</div>
+      <div id="cal-card-1-content"></div>
+    </div>
+    <!-- Method 2 card -->
+    <div id="cal-card-2" onclick="selectCalFromPopup('method2')"
+      style="flex:1;border-radius:14px;padding:14px;border:2px solid var(--border);cursor:pointer;transition:all 0.15s;">
+      <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;">METHOD 2</div>
+      <div id="cal-card-2-content"></div>
+    </div>
+  </div>
+  <button onclick="closeCalPickerPopup();openCalModal();" style="width:100%;padding:13px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;cursor:pointer;">
+    Open Calibration Settings
+  </button>
+</div>
+
+<!-- Gate overlay: shown over the image when no calibration exists -->
+<div id="cal-gate" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,0.7);align-items:center;justify-content:center;flex-direction:column;gap:16px;">
+  <div style="text-align:center;padding:0 32px;">
+    <div style="font-size:18px;font-weight:600;color:white;margin-bottom:8px;">Calibrate before measuring</div>
+    <div style="font-size:13px;color:rgba(255,255,255,0.65);margin-bottom:24px;">No calibration is set for this phone. Add one to get accurate footpath widths.</div>
+    <button onclick="document.getElementById('cal-gate').style.display='none';openCalModal();"
+      style="padding:13px 32px;border-radius:20px;border:none;background:white;color:#0c1220;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;">
+      Calibrate now
+    </button>
+  </div>
+</div>
+
 </body>
 </html>
