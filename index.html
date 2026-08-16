@@ -412,10 +412,10 @@ td.hi{color:white;font-weight:700;}
           background:#fff;transition:transform 0.2s cubic-bezier(0.34,1.4,0.64,1),width 0.15s;
           pointer-events:none;"></div>
         <span id="cal-opt-1"
-          style="position:relative;z-index:1;padding:5px 10px;font-size:11px;font-weight:600;
+          style="position:relative;z-index:1;padding:4px 8px;font-size:11px;font-weight:600;
           white-space:nowrap;transition:color 0.15s;color:#000;">Cal 1</span>
         <span id="cal-opt-2"
-          style="position:relative;z-index:1;padding:5px 10px;font-size:11px;font-weight:600;
+          style="position:relative;z-index:1;padding:4px 8px;font-size:11px;font-weight:600;
           white-space:nowrap;transition:color 0.15s;color:rgba(255,255,255,0.55);">Cal 2</span>
       </div>
       <div class="icon-btn-sm" id="btn-process-hdr" onclick="openProcessModal()" title="Process Measurements">
@@ -1767,27 +1767,48 @@ function updateLiveMeasurement(candidateSpoke) {
   var isc = 1/Z.scale;
   var y = S.H * 0.80;
   var x1 = lineX(S.wBx, y), x2 = lineX(candidateSpoke.bx, y);
-  var midX = (x1+x2)/2;
   var sw = (1.5*isc).toFixed(2);
+  var dash = (5*isc)+' '+(4*isc);
+  var dotR = (3.5*isc).toFixed(2);
+
+  // If the building edge (x1) exits the frame before reaching measurement row y,
+  // x1 will be outside [0, S.W]. Find where the line actually exits the frame
+  // and draw a dotted extension from there to the frame edge so the measurement
+  // line is visually connected to the building edge even when it's off-screen.
+  var svg = '';
+  var FENCE_X = 0;
+  var x1Clamped = Math.max(FENCE_X, Math.min(S.W, x1));
+  var x2Clamped = Math.max(FENCE_X, Math.min(S.W, x2));
+
+  if (x1 !== x1Clamped) {
+    // Building edge exits frame — find where it crosses the frame boundary
+    // and draw a dotted extension line from that exit point down to y
+    var exitPt = exitPoint(S.wBx); // where the line leaves the image
+    svg += '<line x1="'+exitPt.x.toFixed(1)+'" y1="'+exitPt.y.toFixed(1)+'" x2="'+x1Clamped+'" y2="'+y+'"'
+        + ' stroke="white" stroke-width="'+sw+'" stroke-dasharray="'+dash+'" opacity="0.5"/>';
+  }
+
+  // Main measurement span line
+  svg += '<line x1="'+x1Clamped+'" y1="'+y+'" x2="'+x2Clamped+'" y2="'+y
+       + '" stroke="white" stroke-width="'+sw+'" stroke-dasharray="'+dash+'" opacity="0.8"/>';
+  // Endpoint dots (clamped to frame)
+  svg += '<circle cx="'+x1Clamped+'" cy="'+y+'" r="'+dotR+'" fill="white"/>';
+  svg += '<circle cx="'+x2Clamped+'" cy="'+y+'" r="'+dotR+'" fill="white"/>';
+
+  // Label pill — centred on the visible span
+  var midX = (x1Clamped + x2Clamped) / 2;
   var fontSz = 19*isc;
   var label = mm + ' mm';
-  // Approximate text width: ~10.5px per character at 19px font, scaled by isc.
-  // Equal horizontal padding of 14px each side, equal vertical padding of 10px.
-  var pad = 14*isc;
-  var padV = 10*isc;
-  var textW = label.length * 10.5 * isc;
-  var pillW = textW + pad * 2;
+  var pad = 14*isc, padV = 10*isc;
+  var pillW = label.length * 10.5 * isc + pad * 2;
   var pillH = fontSz + padV * 2;
   var pillR = 10*isc;
-  el.innerHTML =
-      '<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y
-    + '" stroke="white" stroke-width="'+sw+'" stroke-dasharray="'+(5*isc)+' '+(4*isc)+'" opacity="0.8"/>'
-    + '<circle cx="'+x1+'" cy="'+y+'" r="'+(3.5*isc)+'" fill="white"/>'
-    + '<circle cx="'+x2+'" cy="'+y+'" r="'+(3.5*isc)+'" fill="white"/>'
-    + '<g transform="translate('+midX+','+(y-pillH/2-3*isc)+')">'
-    + '<rect x="'+(-pillW/2)+'" y="0" width="'+pillW+'" height="'+pillH+'" rx="'+pillR+'" fill="rgba(255,255,255,0.95)"/>'
-    + '<text x="0" y="'+(padV+fontSz*0.75)+'" font-size="'+fontSz.toFixed(2)+'" font-weight="600" fill="#0c1220" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,sans-serif">'+label+'</text>'
-    + '</g>';
+  svg += '<g transform="translate('+midX+','+(y-pillH/2-3*isc)+')">'
+       + '<rect x="'+(-pillW/2)+'" y="0" width="'+pillW+'" height="'+pillH+'" rx="'+pillR+'" fill="rgba(255,255,255,0.95)"/>'
+       + '<text x="0" y="'+(padV+fontSz*0.75)+'" font-size="'+fontSz.toFixed(2)+'" font-weight="600" fill="#0c1220" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,sans-serif">'+label+'</text>'
+       + '</g>';
+
+  el.innerHTML = svg;
 }
 function clearLiveMeasurement() {
   var el = document.getElementById('g-live-measure');
@@ -2652,8 +2673,10 @@ function redraw() {
     +(kSolid?'':'stroke-dasharray="'+dash_guide+'" ')+'opacity="'+(kSolid?1:0.8)+'"/>';
   }
 
-  // Width indicator — use frozen y and x positions when locked
-  if (wVisible && kVisible) {
+  // Width indicator — only shown in Manual mode. In Generate mode,
+  // updateLiveMeasurement() draws this in g-live-measure instead,
+  // with the dotted extension logic and the mm label.
+  if (wVisible && kVisible && S.edgeInputMode !== 'generate') {
   var wXcDraw = lineX(wBxDraw, kMYDraw);
   var kXcDraw = lineX(kBxDraw, kMYDraw);
   u+='<line x1="'+wXcDraw+'" y1="'+kMYDraw+'" x2="'+kXcDraw+'" y2="'+kMYDraw
@@ -3558,17 +3581,17 @@ function renderCalCard(cardId, contentId, method, value) {
     var mc = isActive ? 'rgba(0,0,0,0.45)' : 'var(--muted)';
     var bc = isActive ? 'rgba(0,0,0,0.15)' : 'var(--border)';
     content.innerHTML =
-      '<div style="font-size:20px;font-weight:700;color:'+tc+';margin-bottom:2px;">'+value.toFixed(3)+'×</div>'
-    + '<div style="font-size:11px;color:'+mc+';margin-bottom:10px;">Scale factor</div>'
+      '<div style="font-size:16px;font-weight:700;color:'+tc+';margin-bottom:1px;">'+value.toFixed(3)+'×</div>'
+    + '<div style="font-size:10px;color:'+mc+';margin-bottom:8px;">Scale factor</div>'
     + '<button onclick="event.stopPropagation();resetCalMethod(\''+method+'\');" '
-    + 'style="padding:4px 10px;border-radius:10px;border:1px solid '+bc+';background:transparent;'
-    + 'color:'+mc+';font-size:11px;font-family:inherit;cursor:pointer;">Reset</button>';
+    + 'style="padding:3px 8px;border-radius:8px;border:1px solid '+bc+';background:transparent;'
+    + 'color:'+mc+';font-size:10px;font-family:inherit;cursor:pointer;">Reset</button>';
   } else {
     content.innerHTML =
-      '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Not calibrated</div>'
+      '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Not set</div>'
     + '<button onclick="event.stopPropagation();closeCalPickerPopup();openCalModal();" '
-    + 'style="padding:5px 12px;border-radius:10px;border:none;background:white;color:#0c1220;'
-    + 'font-size:11px;font-weight:600;font-family:inherit;cursor:pointer;">Calibrate →</button>';
+    + 'style="padding:4px 10px;border-radius:8px;border:none;background:white;color:#0c1220;'
+    + 'font-size:10px;font-weight:600;font-family:inherit;cursor:pointer;">Calibrate →</button>';
   }
 }
 function selectCalFromPopup(method) {
@@ -4484,40 +4507,37 @@ setInterval(function() {
 })();
 </script>
 <!-- Calibration picker popup -->
-<div id="cal-picker-overlay" onclick="closeCalPickerPopup()" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.5);"></div>
-<div id="cal-picker-popup" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:101;background:var(--card,#12182a);border-radius:20px 20px 0 0;padding:20px 20px 36px;border-top:1px solid var(--border);">
-  <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div>
-  <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:4px;">Calibration</div>
-  <div style="font-size:12px;color:var(--muted);margin-bottom:18px;">Select which calibration to apply to measurements.</div>
-  <div style="display:flex;gap:10px;margin-bottom:20px;">
-    <!-- Method 1 card -->
+<div id="cal-picker-overlay" onclick="closeCalPickerPopup()" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.4);"></div>
+<div id="cal-picker-popup" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:101;background:var(--card,#12182a);border-radius:16px 16px 0 0;padding:12px 16px 32px;border-top:1px solid var(--border);">
+  <div style="width:32px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 12px;"></div>
+  <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;">Calibration</div>
+  <div style="display:flex;gap:8px;margin-bottom:12px;">
     <div id="cal-card-1" onclick="selectCalFromPopup('method1')"
-      style="flex:1;border-radius:14px;padding:14px;border:2px solid var(--border);cursor:pointer;transition:all 0.15s;">
-      <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;">METHOD 1</div>
+      style="flex:1;border-radius:12px;padding:10px 12px;border:2px solid var(--border);cursor:pointer;transition:all 0.15s;">
+      <div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:4px;">METHOD 1</div>
       <div id="cal-card-1-content"></div>
     </div>
-    <!-- Method 2 card -->
     <div id="cal-card-2" onclick="selectCalFromPopup('method2')"
-      style="flex:1;border-radius:14px;padding:14px;border:2px solid var(--border);cursor:pointer;transition:all 0.15s;">
-      <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;">METHOD 2</div>
+      style="flex:1;border-radius:12px;padding:10px 12px;border:2px solid var(--border);cursor:pointer;transition:all 0.15s;">
+      <div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:4px;">METHOD 2</div>
       <div id="cal-card-2-content"></div>
     </div>
   </div>
-  <button onclick="closeCalPickerPopup();openCalModal();" style="width:100%;padding:13px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;cursor:pointer;">
-    Open Calibration Settings
+  <button onclick="closeCalPickerPopup();openCalModal();" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-family:inherit;cursor:pointer;">
+    Calibration settings →
   </button>
 </div>
 
-<!-- Gate overlay: shown over the image when no calibration exists -->
-<div id="cal-gate" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,0.7);align-items:center;justify-content:center;flex-direction:column;gap:16px;">
-  <div style="text-align:center;padding:0 32px;">
-    <div style="font-size:18px;font-weight:600;color:white;margin-bottom:8px;">Calibrate before measuring</div>
-    <div style="font-size:13px;color:rgba(255,255,255,0.65);margin-bottom:24px;">No calibration is set for this phone. Add one to get accurate footpath widths.</div>
-    <button onclick="document.getElementById('cal-gate').style.display='none';openCalModal();"
-      style="padding:13px 32px;border-radius:20px;border:none;background:white;color:#0c1220;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;">
-      Calibrate now
-    </button>
+<!-- Gate: compact banner at bottom when no calibration, not a full overlay -->
+<div id="cal-gate" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(12,18,32,0.96);border-top:1px solid var(--border);padding:14px 16px 32px;align-items:center;justify-content:space-between;gap:12px;">
+  <div>
+    <div style="font-size:13px;font-weight:600;color:white;margin-bottom:2px;">No calibration set</div>
+    <div style="font-size:11px;color:rgba(255,255,255,0.5);">Calibrate for accurate measurements</div>
   </div>
+  <button onclick="document.getElementById('cal-gate').style.display='none';openCalModal();"
+    style="padding:8px 16px;border-radius:20px;border:none;background:white;color:#0c1220;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;">
+    Calibrate →
+  </button>
 </div>
 
 </body>
