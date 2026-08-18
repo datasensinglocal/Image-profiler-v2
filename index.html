@@ -378,28 +378,26 @@ td.hi{color:white;font-weight:700;}
   <div class="main-hdr">
     <div id="hdr-user-name" style="font-size:13px;font-weight:600;color:var(--text);"></div>
     <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+      <!-- Touch / Dial notch -->
+      <div id="assist-notch" onclick="toggleAssistMethodIcon()"
+        style="display:none;">
+        <div id="assist-notch-thumb" style="position:absolute;top:3px;bottom:3px;left:3px;border-radius:16px;background:#fff;transition:transform 0.2s cubic-bezier(0.34,1.4,0.64,1),width 0.15s;pointer-events:none;"></div>
+        <span id="assist-opt-touch" style="position:relative;z-index:1;padding:5px 10px;font-size:11px;font-weight:600;line-height:1;white-space:nowrap;transition:color 0.15s;color:#000;">Touch</span>
+        <span id="assist-opt-dial" style="position:relative;z-index:1;padding:5px 10px;font-size:11px;font-weight:600;line-height:1;white-space:nowrap;transition:color 0.15s;color:rgba(255,255,255,0.55);">Dial</span>
+      </div>
+      <!-- Cal 1 / Cal 2 notch -->
+      <div id="cal-notch" onclick="openCalPickerPopup()"
+        style="display:flex;align-items:center;background:rgba(120,120,128,0.18);border-radius:20px;padding:2px;cursor:pointer;touch-action:manipulation;position:relative;user-select:none;">
+        <div id="cal-notch-thumb" style="position:absolute;top:2px;bottom:2px;left:2px;border-radius:16px;background:#fff;transition:transform 0.2s cubic-bezier(0.34,1.4,0.64,1),width 0.15s;pointer-events:none;"></div>
+        <span id="cal-opt-1" style="position:relative;z-index:1;padding:4px 8px;font-size:11px;font-weight:600;white-space:nowrap;transition:color 0.15s;color:#000;">Cal 1</span>
+        <span id="cal-opt-2" style="position:relative;z-index:1;padding:4px 8px;font-size:11px;font-weight:600;white-space:nowrap;transition:color 0.15s;color:rgba(255,255,255,0.55);">Cal 2</span>
+      </div>
       <div class="icon-btn-sm" onclick="openSettingsModal()" title="Settings" style="display:none;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </div>
       <div class="icon-btn-sm" onclick="doLogout()" title="Logout">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
-        </svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
       </div>
-    </div>
-    <!-- Hidden elements kept for JS compatibility only -->
-    <div id="assist-notch" style="display:none;">
-      <div id="assist-notch-thumb"></div>
-      <span id="assist-opt-touch"></span>
-      <span id="assist-opt-dial"></span>
-    </div>
-    <div id="cal-notch" style="display:none;">
-      <div id="cal-notch-thumb"></div>
-      <span id="cal-opt-1"></span>
-      <span id="cal-opt-2"></span>
     </div>
     <div id="btn-process-hdr" style="display:none;"></div>
   </div>
@@ -1279,13 +1277,16 @@ function startMain() {
     postToScript({ action:'getCalibration', surveyor: U.email.toLowerCase().trim() })
       .then(function(d) {
         if (!d) return;
+        // Apps Script may return method1_calibration or method1 — handle both
+        var m1 = d.method1 != null ? d.method1 : (d.method1_calibration != null ? d.method1_calibration : null);
+        var m2 = d.method2 != null ? d.method2 : (d.method2_calibration != null ? d.method2_calibration : (d.method2_scale_factor != null ? d.method2_scale_factor : null));
         var changed = false;
-        if (d.method1 != null && d.method1 !== S.calMethod1) { S.calMethod1 = d.method1; changed = true; }
-        if (d.method2 != null && d.method2 !== S.calMethod2) { S.calMethod2 = d.method2; changed = true; }
+        if (m1 != null && m1 !== S.calMethod1) { S.calMethod1 = m1; changed = true; }
+        if (m2 != null && m2 !== S.calMethod2) { S.calMethod2 = m2; changed = true; }
         if (changed) {
           localStorage.setItem('fp_cal_' + U.model, JSON.stringify({ method1: S.calMethod1, method2: S.calMethod2 }));
           S.scaleFactor = computeActiveScaleFactor();
-          updateCalBadge(); // updates notch + clears gate if calibration found
+          updateCalBadge(); // updates notch + dismisses gate if calibration found
         }
       })
       .catch(function() { /* offline — local cache applies */ });
