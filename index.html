@@ -376,59 +376,32 @@ td.hi{color:white;font-weight:700;}
 <div id="pg-main" class="page hidden">
 
   <div class="main-hdr">
-    <div class="hdr-left">
-      <div class="hdr-brand">Sensing Local</div>
-      <div class="hdr-user" id="hdr-user-name">—</div>
-    </div>
-    <div class="hdr-actions">
-      <!-- Unified Touch / Dial sliding notch — controls both edge input mode
-           and assist method in one place. Always visible in the header. -->
-      <div id="assist-notch" onclick="toggleAssistMethodIcon()"
-        style="display:flex;align-items:center;background:rgba(120,120,128,0.18);border-radius:20px;padding:3px;cursor:pointer;touch-action:manipulation;position:relative;user-select:none;">
-        <div id="assist-notch-thumb"
-          style="position:absolute;top:3px;bottom:3px;left:3px;border-radius:16px;
-          background:#fff;transition:transform 0.2s cubic-bezier(0.34,1.4,0.64,1),width 0.15s;
-          pointer-events:none;"></div>
-        <span id="assist-opt-touch"
-          style="position:relative;z-index:1;padding:6px 14px;font-size:12px;font-weight:600;
-          line-height:1;white-space:nowrap;transition:color 0.15s;color:#000;">Touch</span>
-        <span id="assist-opt-dial"
-          style="position:relative;z-index:1;padding:6px 14px;font-size:12px;font-weight:600;
-          line-height:1;white-space:nowrap;transition:color 0.15s;color:rgba(255,255,255,0.55);">Dial</span>
-      </div>
-      <div class="icon-btn-sm" onclick="openSettingsModal()" title="Settings">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <div id="hdr-user-name" style="font-size:13px;font-weight:600;color:var(--text);"></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-left:auto;">
+      <div class="icon-btn-sm" onclick="openSettingsModal()" title="Settings" style="display:none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="3"/>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
       </div>
-      <!-- Calibration method notch — same sliding pill as Touch/Dial.
-           Shows which calibration is driving the current measurement.
-           Tapping opens the calibration selector popup. -->
-      <div id="cal-notch" onclick="openCalPickerPopup()"
-        style="display:flex;align-items:center;background:rgba(120,120,128,0.18);border-radius:20px;padding:2px;cursor:pointer;touch-action:manipulation;position:relative;user-select:none;">
-        <div id="cal-notch-thumb"
-          style="position:absolute;top:2px;bottom:2px;left:2px;border-radius:16px;
-          background:#fff;transition:transform 0.2s cubic-bezier(0.34,1.4,0.64,1),width 0.15s;
-          pointer-events:none;"></div>
-        <span id="cal-opt-1"
-          style="position:relative;z-index:1;padding:4px 8px;font-size:11px;font-weight:600;
-          white-space:nowrap;transition:color 0.15s;color:#000;">Cal 1</span>
-        <span id="cal-opt-2"
-          style="position:relative;z-index:1;padding:4px 8px;font-size:11px;font-weight:600;
-          white-space:nowrap;transition:color 0.15s;color:rgba(255,255,255,0.55);">Cal 2</span>
-      </div>
-      <div class="icon-btn-sm" id="btn-process-hdr" onclick="openProcessModal()" title="Process Measurements">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 2v6.34L4.2 19.5A1 1 0 0 0 5.13 21h13.74a1 1 0 0 0 .93-1.5L15 8.34V2M8.5 2h7M8 15h8"/>
-        </svg>
-      </div>
       <div class="icon-btn-sm" onclick="doLogout()" title="Logout">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
         </svg>
       </div>
     </div>
+    <!-- Hidden elements kept for JS compatibility only -->
+    <div id="assist-notch" style="display:none;">
+      <div id="assist-notch-thumb"></div>
+      <span id="assist-opt-touch"></span>
+      <span id="assist-opt-dial"></span>
+    </div>
+    <div id="cal-notch" style="display:none;">
+      <div id="cal-notch-thumb"></div>
+      <span id="cal-opt-1"></span>
+      <span id="cal-opt-2"></span>
+    </div>
+    <div id="btn-process-hdr" style="display:none;"></div>
   </div>
 
   <div id="queue-badge" onclick="flushQueue()" title="Tap to retry sync now" style="display:none;align-items:center;gap:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:var(--warn);font-size:12px;font-weight:700;padding:8px 14px;border-radius:10px;margin:0 16px 10px;cursor:pointer;">
@@ -1279,35 +1252,49 @@ function doLogout() {
 
 function startMain() {
   showPage('pg-main');
-  document.getElementById('hdr-user-name').textContent = U.name;
+  // First name only
+  var firstName = (U.name || '').split(' ')[0] || U.name || 'Admin';
+  document.getElementById('hdr-user-name').textContent = firstName;
   updateProcessButtonVisibility();
+
+  // Always default to Dial + Generate + Cal 1
+  S.assistMethod = 'buttons';
+  switchEdgeMode('generate');
   updateAssistMethodToggle();
   applyFixedFrameHeight();
 
-  // eyeH is always derived fresh from height (never cached per phone-model —
-  // see computeEyeHFromHeightCM). Method 1 and Method 2 each store their own
-  // scaleFactor independently; the ACTIVE one is whichever method the user
-  // has selected in the dropdown (persisted per phone model), so testing
-  // exercises one method at a time instead of a silent blend.
   var cal = JSON.parse(localStorage.getItem('fp_cal_' + U.model) || '{}');
   S.eyeH = U.eyeH || 1200;
   S.calMethod1 = cal.method1 || null;
   S.calMethod2 = cal.method2 || null;
-  S.calMethodChoice = localStorage.getItem('fp_calchoice_' + U.model) || (cal.method1 ? 'method1' : 'method2');
+  S.calMethodChoice = 'method1'; // always default to Cal 1
   S.scaleFactor = computeActiveScaleFactor();
   updateCalBadge();
   updateQueueBadge();
-  flushQueue(); // pick up anything saved while offline last session
+  flushQueue();
+
+  // Pull calibration from sheet by email — so any device this user logs
+  // into gets their calibration automatically without re-calibrating.
+  if (APPS_SCRIPT_URL && U.email) {
+    postToScript({ action:'getCalibration', surveyor: U.email.toLowerCase().trim() })
+      .then(function(d) {
+        if (!d) return;
+        var changed = false;
+        if (d.method1 != null && d.method1 !== S.calMethod1) { S.calMethod1 = d.method1; changed = true; }
+        if (d.method2 != null && d.method2 !== S.calMethod2) { S.calMethod2 = d.method2; changed = true; }
+        if (changed) {
+          localStorage.setItem('fp_cal_' + U.model, JSON.stringify({ method1: S.calMethod1, method2: S.calMethod2 }));
+          S.scaleFactor = computeActiveScaleFactor();
+          updateCalBadge(); // updates notch + clears gate if calibration found
+        }
+      })
+      .catch(function() { /* offline — local cache applies */ });
+  }
 
   // Show setup banner if no Apps Script configured
-  document.getElementById('setup-banner').style.display =
-    (!APPS_SCRIPT_URL) ? 'block' : 'none';
+  document.getElementById('setup-banner').style.display = (!APPS_SCRIPT_URL) ? 'block' : 'none';
 
-  // Height (for the camera-height estimate) may already be on file for this
-  // email from a previous device/session — fetch it if we don't have it locally
   fetchHeightIfMissing();
-
-  // Geolocation
   refreshGeo();
 }
 
@@ -1879,17 +1866,17 @@ function updateSpokeHint() {
   var el = document.getElementById('spoke-hint');
   var redoBtn = document.getElementById('spoke-redo');
   if (!el) return;
-  if (S.edgeInputMode !== 'generate') { el.style.display = 'none'; if(redoBtn) redoBtn.style.display='none'; return; }
+  if (!S.imgLoaded || S.edgeInputMode !== 'generate') { el.style.display = 'none'; if(redoBtn) redoBtn.style.display='none'; return; }
   if (!S.vp.locked) {
-    el.textContent = 'Locate horizon for footpath';
+    el.textContent = 'Step 1/3: Locate horizon for footpath';
     el.style.display = 'block';
     if (redoBtn) redoBtn.style.display = 'none';
   } else if (S.spokeMode === 'w') {
-    el.textContent = 'Mark building edge';
+    el.textContent = 'Step 2/3: Mark building edge';
     el.style.display = 'block';
     if (redoBtn) redoBtn.style.display = 'none';
   } else if (S.spokeMode === 'k') {
-    el.textContent = 'Mark road edge';
+    el.textContent = 'Step 3/3: Mark road edge';
     el.style.display = 'block';
     if (redoBtn) redoBtn.style.display = 'none';
   } else {
@@ -3612,9 +3599,13 @@ function resetCalMethod(method) {
 }
 function enforceCalibrationGate() {
   var hasCalibration = !!(S.calMethod1 || S.calMethod2);
+  var show = S.imgLoaded && !hasCalibration;
   var gate = document.getElementById('cal-gate');
-  if (gate) gate.style.display =
-    (S.imgLoaded && S.edgeInputMode === 'generate' && !hasCalibration) ? 'flex' : 'none';
+  if (gate) gate.style.display = show ? 'flex' : 'none';
+  // Block all SVG touches when gate is up — the z-index already covers visually
+  // but pointer-events:none on the svg prevents any touch slipping through
+  var svg = document.getElementById('svg');
+  if (svg) svg.style.pointerEvents = show ? 'none' : '';
 }
 
 // ─── CAMERA HEIGHT FROM PERSON'S HEIGHT ───────────────────────────────────────
@@ -4529,15 +4520,17 @@ setInterval(function() {
 </div>
 
 <!-- Gate: compact banner at bottom when no calibration, not a full overlay -->
-<div id="cal-gate" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(12,18,32,0.96);border-top:1px solid var(--border);padding:14px 16px 32px;align-items:center;justify-content:space-between;gap:12px;">
-  <div>
-    <div style="font-size:13px;font-weight:600;color:white;margin-bottom:2px;">No calibration set</div>
-    <div style="font-size:11px;color:rgba(255,255,255,0.5);">Calibrate for accurate measurements</div>
+<!-- Calibration gate — full-screen blocking modal, no way past without calibrating -->
+<div id="cal-gate" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.82);align-items:center;justify-content:center;padding:32px;">
+  <div style="background:var(--bg);border-radius:20px;padding:32px 24px;max-width:300px;width:100%;text-align:center;border:1px solid var(--border);">
+    <div style="font-size:40px;margin-bottom:14px;">📐</div>
+    <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:8px;">Calibrate first</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:28px;">This phone has no calibration on file. You need to calibrate before measuring footpaths.</div>
+    <button onclick="document.getElementById('cal-gate').style.display='none';openCalModal();"
+      style="width:100%;padding:14px;border-radius:14px;border:none;background:white;color:#0c1220;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;">
+      Calibrate now
+    </button>
   </div>
-  <button onclick="document.getElementById('cal-gate').style.display='none';openCalModal();"
-    style="padding:8px 16px;border-radius:20px;border:none;background:white;color:#0c1220;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;">
-    Calibrate →
-  </button>
 </div>
 
 </body>
